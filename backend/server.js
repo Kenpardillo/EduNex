@@ -1,71 +1,43 @@
-const express = require("express");
-const cors = require("cors");
-const { testConnection, db } = require("./config/db");
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '../.env') });
+
+const express = require('express');
+const cors = require('cors');
+const pool = require('./config/db');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Middleware
 app.use(cors());
 app.use(express.json());
 
-// Welcome route
-app.get("/", (req, res) => {
+app.get('/', (req, res) => {
   res.json({
     success: true,
-    message: "Welcome to EduStore Connect AI API!",
-    version: "1.0.0",
+    message: 'Welcome to EduStore Connect AI API!',
+    version: '1.0.0',
   });
 });
 
-// Backend health check
-app.get("/api/health", (req, res) => {
-  res.json({
-    success: true,
-    message: "EduStore backend is running.",
-    status: "OK",
-  });
-});
+app.get('/api/health', async (req, res) => {
+  let databaseStatus = 'not_connected';
 
-// Database health check
-app.get("/api/db-health", async (req, res) => {
   try {
-    const databaseName = await testConnection();
-
-    res.json({
-      success: true,
-      message: "Database connection successful.",
-      database: databaseName,
-    });
+    await pool.query('SELECT 1');
+    databaseStatus = 'connected';
   } catch (error) {
-    console.error("Database connection error:", error.message);
-
-    res.status(500).json({
-      success: false,
-      message: "Database connection failed.",
-    });
+    console.log('Database check failed:', error.message);
   }
-});
 
-// Handle unknown routes
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    message: "API route not found.",
+  res.json({
+    success: true,
+    message: 'EduStore backend is running.',
+    status: 'OK',
+    database: databaseStatus,
+    timestamp: new Date().toISOString(),
   });
 });
 
-// Start server
-const server = app.listen(PORT, () => {
-  console.log(`EduStore API running at http://localhost:${PORT}`);
-});
-
-// Graceful shutdown
-process.on("SIGINT", async () => {
-  console.log("\nShutting down EduStore API...");
-
-  server.close(async () => {
-    await db.end();
-    process.exit(0);
-  });
+app.listen(PORT, () => {
+  console.log(`EduStore Connect AI backend running on http://localhost:${PORT}`);
 });
