@@ -59,7 +59,7 @@ export default function App() {
       </Routes>
 
       <footer className="py-6 text-center text-sm opacity-70">
-        EduStore Connect AI — Solo BSIT Mini-Capstone · Digos City · Fictional/synthetic data only
+        EduStore Connect AI — Solo BSIT Mini-Capstone · Digos City · Capstone Project Demo
       </footer>
     </div>
   );
