@@ -1,19 +1,38 @@
 const API_URL = 'http://localhost:5000';
 
-async function request(path) {
-  const response = await fetch(`${API_URL}${path}`);
-  const data = await response.json();
+function getStoredUser() {
+  try {
+    const raw = localStorage.getItem('edustore_user');
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function request(path, options = {}) {
+  const user = getStoredUser();
+
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(options.headers || {}),
+  };
+
+  if (user && user.token) {
+    headers.Authorization = `Bearer ${user.token}`;
+  }
+
+  const response = await fetch(`${API_URL}${path}`, { ...options, headers });
+  const data = await response.json().catch(() => ({}));
 
   if (!response.ok || data.success === false) {
     throw new Error(data.message || 'Request failed.');
   }
 
-  return data.data;
+  return data.data !== undefined ? data.data : data;
 }
 
-export async function fetchHealth() {
-  const response = await fetch(`${API_URL}/api/health`);
-  return response.json();
+export function fetchHealth() {
+  return fetch(`${API_URL}/api/health`).then((r) => r.json());
 }
 
 export function fetchStores() {
@@ -40,4 +59,41 @@ export function fetchProducts(search = '', categoryId = '') {
 
 export function fetchProductPrices(id) {
   return request(`/api/products/${id}/prices`);
+}
+
+export function loginUser(email, password) {
+  return request('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  });
+}
+
+export function registerUser({ fullName, email, password, phone }) {
+  return request('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ fullName, email, password, phone }),
+  });
+}
+
+export function fetchMyStore() {
+  return request('/api/seller/me');
+}
+
+export function updateListing(listingId, { price, stockQuantity, isAvailable }) {
+  return request(`/api/seller/listings/${listingId}`, {
+    method: 'PUT',
+    body: JSON.stringify({ price, stockQuantity, isAvailable }),
+  });
+}
+
+export function fetchAdminOverview() {
+  return request('/api/admin/overview');
+}
+
+export function fetchAdminUsers() {
+  return request('/api/admin/users');
+}
+
+export function fetchAdminStores() {
+  return request('/api/admin/stores');
 }

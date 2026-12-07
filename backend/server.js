@@ -5,6 +5,13 @@ const express = require('express');
 const cors = require('cors');
 const pool = require('./config/db');
 
+const authRoutes = require('./routes/authRoutes');
+const categoryRoutes = require('./routes/categoryRoutes');
+const productRoutes = require('./routes/productRoutes');
+const storeRoutes = require('./routes/storeRoutes');
+const sellerRoutes = require('./routes/sellerRoutes');
+const adminRoutes = require('./routes/adminRoutes');
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -15,7 +22,7 @@ app.get('/', (req, res) => {
   res.json({
     success: true,
     message: 'Welcome to EduStore Connect AI API!',
-    version: '1.0.0',
+    version: '1.1.0',
   });
 });
 
@@ -36,6 +43,17 @@ app.get('/api/health', async (req, res) => {
     database: databaseStatus,
     timestamp: new Date().toISOString(),
   });
+});
+
+app.use('/api/auth', authRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api/products', productRoutes);
+app.use('/api/stores', storeRoutes);
+app.use('/api/seller', sellerRoutes);
+app.use('/api/admin', adminRoutes);
+
+app.use((req, res) => {
+  res.status(404).json({ success: false, message: 'API route not found.' });
 });
 
 app.listen(PORT, () => {
