@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { fetchStoreById } from '../services/api';
+import StoreMap from '../components/StoreMap';
 
 function formatPrice(value) {
   return `₱${Number(value).toFixed(2)}`;
@@ -28,7 +29,13 @@ export default function StoreDetail() {
   }, [id]);
 
   if (loading) return <main className="mx-auto max-w-6xl px-4 py-10">Loading store...</main>;
-  if (error || !store) return <main className="mx-auto max-w-6xl px-4 py-10"><div className="alert alert-error"><span>{error || 'Store not found.'}</span></div></main>;
+  if (error || !store) {
+    return (
+      <main className="mx-auto max-w-6xl px-4 py-10">
+        <div className="alert alert-error"><span>{error || 'Store not found.'}</span></div>
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10">
@@ -41,6 +48,11 @@ export default function StoreDetail() {
           <p className="opacity-70">{store.description}</p>
           <p className="text-sm">Latitude: {store.latitude} · Longitude: {store.longitude}</p>
         </div>
+      </div>
+
+      <h2 className="mt-8 text-2xl font-bold">Store Location</h2>
+      <div className="mt-4">
+        <StoreMap stores={[store]} height={350} />
       </div>
 
       <h2 className="mt-8 text-2xl font-bold">Products in this store</h2>

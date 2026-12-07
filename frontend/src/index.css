@@ -4,3 +4,8 @@
 body {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
+
+/* Keep Leaflet map layers below the sticky navbar */
+.leaflet-container {
+  z-index: 0;
+}

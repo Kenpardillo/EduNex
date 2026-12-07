@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchStores } from '../services/api';
+import StoreMap from '../components/StoreMap';
 
 export default function Stores() {
   const [stores, setStores] = useState([]);
@@ -22,15 +23,30 @@ export default function Stores() {
     loadStores();
   }, []);
 
-  if (loading) return <main className="mx-auto max-w-6xl px-4 py-10">Loading stores...</main>;
-  if (error) return <main className="mx-auto max-w-6xl px-4 py-10"><div className="alert alert-error"><span>{error}</span></div></main>;
+  if (loading) {
+    return <main className="mx-auto max-w-6xl px-4 py-10">Loading stores...</main>;
+  }
+
+  if (error) {
+    return (
+      <main className="mx-auto max-w-6xl px-4 py-10">
+        <div className="alert alert-error"><span>{error}</span></div>
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10">
       <h1 className="text-3xl font-bold">Stores in Digos City</h1>
-      <p className="mt-1 text-sm opacity-70">Fictional demo stores only.</p>
+      <p className="mt-1 text-sm opacity-70">
+        Fictional demo stores. Map background uses real OpenStreetMap tiles.
+      </p>
 
-      <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-6">
+        <StoreMap stores={stores} />
+      </div>
+
+      <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {stores.map((store) => (
           <div key={store.store_id} className="card bg-base-100 shadow">
             <div className="card-body">
