@@ -97,3 +97,12 @@ export function fetchAdminUsers() {
 export function fetchAdminStores() {
   return request('/api/admin/stores');
 }
+
+export async function fetchAnalyticsSummary() {
+  const res = await fetch(`${API_URL}/api/analytics/summary`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error || 'Failed to load analytics.');
+  }
+  return res.json();
+}

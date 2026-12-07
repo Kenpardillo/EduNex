@@ -10,6 +10,7 @@ import StoreDetail from './pages/StoreDetail';
 import SellerDashboard from './pages/SellerDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import { getStoredUser } from './services/auth';
+import Analytics from './pages/Analytics';
 
 function RequireRole({ role, children }) {
   const user = getStoredUser();
@@ -35,6 +36,7 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/stores" element={<Stores />} />
+        <Route path="/analytics" element={<Analytics />} />
         <Route path="/stores/:id" element={<StoreDetail />} />
         <Route path="/products" element={<Products />} />
         <Route path="/products/:id" element={<ProductDetail />} />

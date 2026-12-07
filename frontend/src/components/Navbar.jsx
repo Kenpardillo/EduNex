@@ -47,6 +47,7 @@ export default function Navbar() {
         <NavLink to="/" className="btn btn-ghost">Home</NavLink>
         <NavLink to="/stores" className="btn btn-ghost">Stores</NavLink>
         <NavLink to="/products" className="btn btn-ghost">Products</NavLink>
+        <NavLink to="/analytics" className="btn btn-ghost">Analytics</NavLink>
 
         {dashboardLink && (
           <NavLink to={dashboardLink} className="btn btn-ghost">Dashboard</NavLink>

@@ -145,4 +145,4 @@ async function getProductPrices(req, res) {
   }
 }
 
-module.exports = { getAllCategories, getAllProducts, getProductById, getProductPrices };
+module.exports = { getAllCategories, getAllProducts, getProductById, getProductPrices };    
