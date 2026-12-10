@@ -38,8 +38,9 @@ export default function Navbar() {
   return (
     <div className="navbar bg-primary text-primary-content sticky top-0 z-50">
       <div className="flex-1">
-        <Link to="/" className="btn btn-ghost text-xl">
-          EduStore Connect AI
+        <Link to="/" className="flex items-center gap-2">
+    <span className="bg-primary text-primary-content w-10 h-10 rounded-box grid place-items-center text-xl font-bold">E</span>
+    <span className="text-xl font-bold">EduStore</span>
         </Link>
       </div>
 
