@@ -1,23 +1,30 @@
-const fs = require('fs');
+const fsp = require('fs/promises');
 const path = require('path');
 
-// backend/controllers -> project root -> ai/reports/analytics.json
 const ANALYTICS_PATH = path.join(__dirname, '..', '..', 'ai', 'reports', 'analytics.json');
 
-exports.getSummary = (req, res) => {
+let cachedData = null;
+let cachedMtimeMs = 0;
+
+exports.getSummary = async (req, res) => {
   try {
-    if (!fs.existsSync(ANALYTICS_PATH)) {
+    const stat = await fsp.stat(ANALYTICS_PATH);
+
+    if (!cachedData || stat.mtimeMs !== cachedMtimeMs) {
+      const raw = await fsp.readFile(ANALYTICS_PATH, 'utf8');
+      cachedData = JSON.parse(raw);
+      cachedMtimeMs = stat.mtimeMs;
+    }
+
+    return res.json(cachedData);
+  } catch (err) {
+    if (err.code === 'ENOENT') {
       return res.status(503).json({
-        error:
-          'Analytics file not found. Run the Python pipeline first: ' +
-          'python .\\ai\\03_forecast_demand.py, then 04_recommend_products.py, then 05_build_analytics.py',
+        error: 'Analytics file not found. Run the Python pipeline first.',
       });
     }
 
-    const raw = fs.readFileSync(ANALYTICS_PATH, 'utf8');
-    res.json(JSON.parse(raw));
-  } catch (err) {
     console.error('Analytics error:', err.message);
-    res.status(500).json({ error: 'Failed to load analytics summary.' });
+    return res.status(500).json({ error: 'Failed to load analytics summary.' });
   }
 };

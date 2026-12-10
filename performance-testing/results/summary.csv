@@ -1,0 +1,5 @@
+condition,total_requests,failed_requests,throughput_rps,avg_ms,median_ms,p95_ms,p99_ms,error_rate_pct,checks_succeeded_pct
+Baseline (1 VU),180,0,2.961929,3.88,1.53,13.12,17.59,0.0,100.0
+Expected Load (5 VU),900,0,14.77007,4.77,2.46,13.62,15.47,0.0,100.0
+Controlled Stress (10 VU),1770,0,29.325334,7.12,2.67,37.64,52.84,0.0,100.0
+After Improvement (10 VU),1800,0,29.548416,4.7,2.62,12.87,16.94,0.0,100.0
