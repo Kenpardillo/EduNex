@@ -12,21 +12,28 @@
 ======================================== */
 
 :root {
-  --sage: #9caf88;
-  --sage-dark: #71845f;
-  --sage-light: #edf1e7;
-  --cream: #f7f5ef;
-  --coral: #e8412c;
-  --coral-dark: #c93220;
-  --olive: #343b32;
-  --white: #ffffff;
-  --muted: #777d72;
-  --border: #e7e6dc;
 
-  --shadow-sm: 0 3px 12px rgba(52, 59, 50, 0.06);
-  --shadow-md: 0 8px 24px rgba(52, 59, 50, 0.10);
-  --shadow-lg: 0 16px 40px rgba(52, 59, 50, 0.14);
-  --shadow-hover: 0 18px 38px rgba(52, 59, 50, 0.17);
+  /* EDUNEX BLUE THEME */
+  --sage: #93C5FD;
+  --sage-dark: #2563EB;
+  --sage-light: #DBEAFE;
+
+  --cream: #F8FAFC;
+
+  --coral: #2563EB;
+  --coral-dark: #1D4ED8;
+
+  --olive: #12345A;
+  --white: #FFFFFF;
+  --muted: #64748B;
+  --border: #E2E8F0;
+
+  /* SHADOWS */
+  --shadow-sm: 0 3px 12px rgba(18, 52, 90, 0.06);
+  --shadow-md: 0 8px 24px rgba(18, 52, 90, 0.10);
+  --shadow-lg: 0 16px 40px rgba(18, 52, 90, 0.14);
+  --shadow-hover: 0 18px 38px rgba(18, 52, 90, 0.17);
+
 }
 
 * {
