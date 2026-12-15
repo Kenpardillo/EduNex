@@ -60,6 +60,7 @@ export default function Home() {
         );
       } catch {
         if (!isMounted) return;
+
         setError(
           'We could not load the latest information. Please check your backend and database.'
         );
@@ -78,91 +79,101 @@ export default function Home() {
   return (
     <main className="home-page">
 
-      {/* HERO */}
-      <section className="home-hero">
-        <div className="page-container hero-grid">
-          <div className="hero-content">
-            <div className="hero-label">
-              <span>✦</span> SMARTER SCHOOL SUPPLY DISCOVERY
-            </div>
+      
+      
+{/* HERO */}
+<section className="home-hero">
+  <div className="page-container hero-grid">
 
-            <h1 className="hero-title ink-free-heading">
-              Find what you need.
-              <br />
-              <span>Save more every day.</span>
-            </h1>
+    {/* LEFT SIDE - HERO CONTENT */}
+    <div className="hero-content">
+      <div className="hero-label">
+        <span>✦</span> SMARTER SCHOOL SUPPLY DISCOVERY
+      </div>
 
-            <p className="hero-description">
-              Discover school supply stores in Digos City, compare prices,
-              and find affordable options before visiting a store.
-              Make smarter shopping decisions with EduStore Connect AI.
-            </p>
+      <h1 className="hero-title ink-free-heading">
+        Find what you need.
+        <br />
+        <span>Save more every day.</span>
+      </h1>
 
-            <div className="hero-actions">
-              <Link to="/products" className="primary-btn">
-                Explore Products <span>→</span>
-              </Link>
+      <div className="hero-divider"></div>
 
-              <Link to="/stores" className="secondary-btn">
-                Discover Stores
-              </Link>
-            </div>
+      <p className="hero-description">
+        Discover school supply stores in Digos City, compare prices, and find
+        affordable options before visiting a store. Make smarter shopping
+        decisions with EduStore Connect AI.
+      </p>
 
-            <div className="hero-trust">
-              <span>✓</span> Compare local store prices
-              <span>✓</span> Find nearby school supplies
-            </div>
-          </div>
+      <div className="hero-actions">
+        <Link to="/products" className="primary-btn">
+          Explore Products →
+        </Link>
 
-          <div className="hero-visual">
-            <div className="hero-decoration hero-decoration-one"></div>
-            <div className="hero-decoration hero-decoration-two"></div>
+        <Link to="/stores" className="secondary-btn">
+          Discover Stores
+        </Link>
+      </div>
 
-            <div className="hero-illustration">
-              <div className="hero-card-top">
-                <span>YOUR SCHOOL ESSENTIALS</span>
-                <span>✦</span>
-              </div>
+      <div className="hero-trust">
+        <span>✓ Compare local store prices</span>
+        <span>✓ Find nearby school supplies</span>
+      </div>
+    </div>
 
-              <div className="hero-product-icon">🎒</div>
+    {/* RIGHT SIDE - SCHOOL ESSENTIALS */}
+    <div className="hero-visual">
+      <div className="hero-decoration hero-decoration-one"></div>
+      <div className="hero-decoration hero-decoration-two"></div>
 
-              <div className="illustration-item">
-                <span className="illustration-icon">📚</span>
-                <div>
-                  <strong>School essentials</strong>
-                  <small>Everything in one place</small>
-                </div>
-              </div>
+      <div className="hero-illustration">
+        <div className="hero-card-top">
+          <span>YOUR SCHOOL ESSENTIALS</span>
+          <span>✦</span>
+        </div>
 
-              <div className="illustration-item">
-                <span className="illustration-icon">🏷️</span>
-                <div>
-                  <strong>Compare prices</strong>
-                  <small>Find affordable options</small>
-                </div>
-              </div>
+        <div className="hero-product-icon">🎒</div>
 
-              <div className="illustration-item">
-                <span className="illustration-icon">📍</span>
-                <div>
-                  <strong>Discover stores</strong>
-                  <small>Explore local shops</small>
-                </div>
-              </div>
-
-              <div className="hero-card-footer">
-                <span>Study smarter.</span>
-                <strong>Spend wiser. ♥</strong>
-              </div>
-            </div>
+        <div className="illustration-item">
+          <span className="illustration-icon">📚</span>
+          <div>
+            <strong>School essentials</strong>
+            <small>Everything in one place</small>
           </div>
         </div>
-      </section>
 
-      {/* STATISTICS */}
+        <div className="illustration-item">
+          <span className="illustration-icon">🏷️</span>
+          <div>
+            <strong>Compare prices</strong>
+            <small>Find affordable options</small>
+          </div>
+        </div>
+
+        <div className="illustration-item">
+          <span className="illustration-icon">📍</span>
+          <div>
+            <strong>Discover stores</strong>
+            <small>Explore local shops</small>
+          </div>
+        </div>
+
+        <div className="hero-card-footer">
+          <span>Study smarter.</span>
+          <strong>Spend wiser. ♥</strong>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+
+      {/* STATISTICS - NO HOVER EFFECT */}
       <section className="page-container home-stats">
         <div className="stats-grid">
-          <article className="stat-card">
+
+          <article className="stat-card stat-card-static">
             <div className="stat-icon">🏬</div>
             <strong className="ink-free">
               {loading ? '...' : stores.length}
@@ -171,7 +182,7 @@ export default function Home() {
             <small>Explore local shops</small>
           </article>
 
-          <article className="stat-card">
+          <article className="stat-card stat-card-static">
             <div className="stat-icon">📦</div>
             <strong className="ink-free">
               {loading ? '...' : products.length ? 'Available' : 'Explore'}
@@ -180,7 +191,7 @@ export default function Home() {
             <small>School supply listings</small>
           </article>
 
-          <article className="stat-card">
+          <article className="stat-card stat-card-static">
             <div className="stat-icon">🔗</div>
             <strong className="ink-free">
               {health?.database || (loading ? 'Checking...' : '—')}
@@ -188,6 +199,7 @@ export default function Home() {
             <span>Database Status</span>
             <small>System connection</small>
           </article>
+
         </div>
       </section>
 
@@ -231,20 +243,6 @@ export default function Home() {
                 <article
                   key={product.product_id}
                   className="product-card"
-                  style={{
-                    transition:
-                      'transform 0.3s ease, box-shadow 0.3s ease',
-                    cursor: 'pointer',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-10px)';
-                    e.currentTarget.style.boxShadow =
-                      '0 15px 35px rgba(52, 59, 50, 0.20)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = '';
-                  }}
                 >
                   <div className="product-placeholder">
                     <span>{getProductIcon(product.product_name)}</span>

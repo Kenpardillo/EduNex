@@ -1,320 +1,165 @@
-
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchStores } from '../services/api';
-import StoreMap from '../components/StoreMap';
+import CustomerLayout from '../components/CustomerLayout';
 
 export default function Stores() {
   const [stores, setStores] = useState([]);
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [selectedStoreId, setSelectedStoreId] = useState(null);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filter, setFilter] = useState('all');
 
   useEffect(() => {
     async function loadStores() {
       try {
-        const data = await fetchStores();
-        setStores(data);
+        setLoading(true);
+        setError('');
+        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+        const res = await fetch(`${apiUrl}/api/stores`);
+        const data = await res.json();
+
+        const list = Array.isArray(data) ? data : data.stores || data.data || [];
+        setStores(list);
       } catch (err) {
-        setError('Failed to load stores. Please check the backend.');
+        console.error('Failed to load stores:', err);
+        setError('Could not load stores. Make sure backend is running.');
       } finally {
         setLoading(false);
       }
     }
-
     loadStores();
   }, []);
 
-  const filteredStores = useMemo(() => {
-    let result = stores.filter((store) => {
-      const search = searchTerm.toLowerCase();
-
-      return (
-        store.store_name?.toLowerCase().includes(search) ||
-        store.address?.toLowerCase().includes(search) ||
-        store.city?.toLowerCase().includes(search)
-      );
+  const filtered = stores
+    .filter((s) => {
+      const q = search.toLowerCase();
+      const nameMatch = (s.store_name || s.name || '').toLowerCase().includes(q);
+      const locMatch = (s.address || s.city || s.location || '').toLowerCase().includes(q);
+      return nameMatch || locMatch;
+    })
+    .sort((a, b) => {
+      if (sort === 'most_products') {
+        const aCount = Number(a.product_count || a.products_count || 0);
+        const bCount = Number(b.product_count || b.products_count || 0);
+        return bCount - aCount;
+      }
+      return 0;
     });
 
-    if (filter === 'products') {
-      result = [...result].sort(
-        (a, b) => Number(b.product_count || 0) - Number(a.product_count || 0)
-      );
-    }
-
-    return result;
-  }, [stores, searchTerm, filter]);
-
-  const handleShowOnMap = (storeId) => {
-    setSelectedStoreId(storeId);
-  };
-
-  if (loading) {
-    return (
-      <main className="min-h-screen bg-base-200 flex items-center justify-center">
-        <p className="text-lg font-semibold">Loading stores...</p>
-      </main>
-    );
-  }
-
-  if (error) {
-    return (
-      <main className="min-h-screen bg-base-200 p-6">
-        <div className="alert alert-error max-w-4xl mx-auto">
-          <span>{error}</span>
-        </div>
-      </main>
-    );
-  }
+  const mapQuery = encodeURIComponent(
+    stores[0]?.address || stores[0]?.city || 'Digos City, Philippines'
+  );
 
   return (
-    <main className="min-h-screen bg-base-200">
+    <CustomerLayout>
+      <div className="mb-6">
+        <h1 className="text-3xl font-extrabold text-[#26332A]">Explore Stores</h1>
+        <p className="text-[#6E756D] text-sm mt-1">
+          {filtered.length} store(s) found
+        </p>
+      </div>
 
-      {/* PAGE INTRODUCTION */}
-      <section className="bg-base-100 border-b border-base-300">
-        <div className="max-w-7xl mx-auto px-4 py-10 md:py-14">
-
-          <div className="max-w-2xl">
-            <span className="badge badge-primary badge-outline mb-3">
-              EDUNEX STORE LOCATOR
-            </span>
-
-            <h1 className="text-3xl md:text-4xl font-extrabold">
-              Find School Supply Stores
-              <span className="text-primary"> Near You</span>
-            </h1>
-
-            <p className="mt-3 text-base-content/70">
-              Discover school supply stores in Digos City.
-              Explore store locations, compare listed products,
-              and find directions to your preferred store.
-            </p>
-          </div>
-
-          {/* SEARCH BAR */}
-          <div className="mt-7 max-w-3xl">
-            <label className="input input-bordered flex items-center gap-3 bg-base-100 w-full shadow-sm">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth="2"
-                stroke="currentColor"
-                className="w-5 h-5 opacity-50"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="m21 21-5.2-5.2m0 0A7.5 7.5 0 1 0 5.2 5.2a7.5 7.5 0 0 0 10.6 10.6Z"
-                />
-              </svg>
-
-              <input
-                type="text"
-                placeholder="Search store name or location..."
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-                className="grow"
-              />
-
-              {searchTerm && (
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-xs"
-                  onClick={() => setSearchTerm('')}
-                >
-                  Clear
-                </button>
-              )}
-            </label>
-          </div>
-
-        </div>
-      </section>
-
-      {/* MAIN STORE LOCATOR */}
-      <section className="max-w-7xl mx-auto px-4 py-8">
-
-        {/* SECTION HEADER */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
-
-          <div>
-            <h2 className="text-2xl font-bold">
-              Explore Stores
-            </h2>
-
-            <p className="text-sm text-base-content/60 mt-1">
-              {filteredStores.length} store(s) found
-            </p>
-          </div>
-
-          {/* FILTER BUTTONS */}
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setFilter('all')}
-              className={`btn btn-sm ${
-                filter === 'all' ? 'btn-primary' : 'btn-outline'
-              }`}
-            >
-              All Stores
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setFilter('products')}
-              className={`btn btn-sm ${
-                filter === 'products' ? 'btn-primary' : 'btn-outline'
-              }`}
-            >
-              Most Products
-            </button>
-          </div>
-
+      <div className="flex flex-col md:flex-row md:items-center gap-3 mb-8 w-full">
+        <div className="relative flex-1">
+          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6E756D]">
+            🔍
+          </span>
+          <input
+            type="text"
+            placeholder="Search store name or location..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full h-11 pl-11 pr-4 text-sm rounded-lg border-2 border-[#C9C3B4] bg-white text-[#26332A] placeholder:text-[#8A9289] focus:outline-none focus:border-[#6B8F71] focus:ring-2 focus:ring-[#6B8F71]/20 transition"
+          />
         </div>
 
-        {/* MAP AND STORE LIST */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setSort('all')}
+            className={`h-11 px-5 text-sm font-bold rounded-lg transition ${
+              sort === 'all'
+                ? 'bg-[#E8412C] text-white'
+                : 'bg-white text-[#26332A] border border-[#D6D1C4] hover:bg-[#EFECE3]'
+            }`}
+          >
+            All Stores
+          </button>
 
-          {/* STORE LIST */}
-          <div className="lg:col-span-4 order-2 lg:order-1">
+          <button
+            type="button"
+            onClick={() => setSort('most_products')}
+            className={`h-11 px-5 text-sm font-bold rounded-lg transition ${
+              sort === 'most_products'
+                ? 'bg-[#E8412C] text-white'
+                : 'bg-white text-[#26332A] border border-[#D6D1C4] hover:bg-[#EFECE3]'
+            }`}
+          >
+            Most Products
+          </button>
+        </div>
+      </div>
 
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-bold text-lg">
-                Available Stores
-              </h3>
+      {error && (
+        <div className="mb-6 bg-[#E8412C]/10 border border-[#E8412C]/30 text-[#C83220] rounded-xl p-3 text-sm">
+          {error}
+        </div>
+      )}
 
-              <span className="badge badge-outline">
-                {filteredStores.length}
-              </span>
-            </div>
+      {/* MAP */}
+      <div className="bg-white border border-[#E6E3D8] rounded-2xl p-4 mb-8 shadow-sm">
+        <h2 className="text-sm font-bold text-[#26332A] mb-3">
+          🗺️ Store Locations Map
+        </h2>
+        <iframe
+          title="Store Locations Map"
+          width="100%"
+          height="300"
+          style={{ border: 0, borderRadius: '12px' }}
+          loading="lazy"
+          allowFullScreen
+          src={`https://www.google.com/maps?q=${mapQuery}&output=embed`}
+        />
+      </div>
 
-            <div className="space-y-3 lg:max-h-[650px] lg:overflow-y-auto lg:pr-2">
-
-              {filteredStores.length === 0 ? (
-                <div className="card bg-base-100 border border-base-300">
-                  <div className="card-body text-center">
-                    <p className="font-semibold">No stores found</p>
-                    <p className="text-sm text-base-content/60">
-                      Try another store name or location.
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                filteredStores.map((store) => {
-                  const isSelected =
-                    String(selectedStoreId) === String(store.store_id);
-
-                  return (
-                    <div
-                      key={store.store_id}
-                      onClick={() => handleShowOnMap(store.store_id)}
-                      className={`card bg-base-100 border cursor-pointer transition-all hover:shadow-md ${
-                        isSelected
-                          ? 'border-primary border-2 shadow-md'
-                          : 'border-base-300'
-                      }`}
-                    >
-                      <div className="card-body p-4">
-
-                        <div className="flex justify-between items-start gap-2">
-                          <h4 className="font-bold text-base leading-snug">
-                            {store.store_name}
-                          </h4>
-
-                          {isSelected && (
-                            <span className="badge badge-primary badge-sm">
-                              Selected
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="flex gap-2 items-start text-sm text-base-content/70">
-                          <span>📍</span>
-                          <p>
-                            {store.address}, {store.city}
-                          </p>
-                        </div>
-
-                        {store.description && (
-                          <p className="text-sm text-base-content/60 line-clamp-2">
-                            {store.description}
-                          </p>
-                        )}
-
-                        <div className="flex items-center justify-between mt-1">
-                          <span className="badge badge-outline">
-                            {store.product_count || 0} listed products
-                          </span>
-                        </div>
-
-                        <div className="card-actions mt-2">
-
-                          <button
-                            type="button"
-                            className="btn btn-outline btn-sm flex-1"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              handleShowOnMap(store.store_id);
-                            }}
-                          >
-                            Show on Map
-                          </button>
-
-                          <Link
-                            to={`/stores/${store.store_id}`}
-                            className="btn btn-primary btn-sm flex-1"
-                            onClick={(event) => event.stopPropagation()}
-                          >
-                            View Store
-                          </Link>
-
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-
-            </div>
-          </div>
-
-          {/* MAP */}
-          <div className="lg:col-span-8 order-1 lg:order-2">
-
-            <div className="flex items-center justify-between mb-3">
+      {loading ? (
+        <p className="text-[#6E756D] text-sm">Loading stores...</p>
+      ) : filtered.length === 0 ? (
+        <div className="bg-white border border-[#E6E3D8] rounded-xl p-10 text-center text-[#6E756D]">
+          No stores found.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filtered.map((store) => (
+            <div
+              key={store.store_id || store.id}
+              className="bg-[#FCFBF9] border border-[#E6E3D8] rounded-xl p-6 shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-[#6B8F71] transition-all duration-300 flex flex-col justify-between"
+            >
               <div>
-                <h3 className="font-bold text-lg">
-                  Store Locations
+                <h3 className="text-lg font-bold text-[#26332A]">
+                  {store.store_name || store.name}
                 </h3>
-
-                <p className="text-sm text-base-content/60">
-                  Select a marker or store card to explore its location.
+                <p className="text-sm text-[#6E756D] mt-1">
+                  {store.address || store.location || store.city || 'Digos City'}
+                </p>
+                <p className="text-sm text-[#26332A] mt-3">
+                  Products:{' '}
+                  <span className="font-bold">
+                    {store.product_count ?? store.products_count ?? 0}
+                  </span>
                 </p>
               </div>
+
+              <Link
+                to={`/stores/${store.store_id || store.id}`}
+                className="mt-5 inline-flex items-center justify-center w-fit px-5 h-10 text-sm font-bold rounded-lg bg-[#E8412C] hover:bg-[#CC3F31] hover:scale-105 active:scale-95 text-white shadow-sm transition-all duration-200"
+              >
+                View Store
+              </Link>
             </div>
-
-            <div className="bg-base-100 rounded-2xl p-2 shadow-sm border border-base-300">
-              <div className="h-[400px] md:h-[550px] rounded-xl overflow-hidden">
-                <StoreMap
-                  stores={stores}
-                  selectedStoreId={selectedStoreId}
-                  onSelectStore={setSelectedStoreId}
-                />
-              </div>
-            </div>
-
-            <div className="mt-3 flex flex-wrap gap-3 text-xs text-base-content/60">
-              <span>📍 OpenStreetMap locations</span>
-              <span>🚗 Driving directions available</span>
-            </div>
-
-          </div>
-
+          ))}
         </div>
-      </section>
-    </main>
+      )}
+    </CustomerLayout>
   );
 }

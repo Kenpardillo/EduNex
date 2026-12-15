@@ -1,9 +1,10 @@
 const pool = require('../config/db');
 
-async function getAllStores(req, res) {
+// GET ALL STORES
+exports.getAllStores = async (req, res) => {
   try {
     const [rows] = await pool.query(`
-      SELECT
+      SELECT 
         s.store_id,
         s.store_name,
         s.description,
@@ -12,29 +13,27 @@ async function getAllStores(req, res) {
         s.latitude,
         s.longitude,
         s.contact_number,
-        s.owner_id,
         u.full_name AS owner_name,
-        COUNT(sp.listing_id) AS product_count
+        (SELECT COUNT(DISTINCT sp.product_id) FROM store_products sp WHERE sp.store_id = s.store_id) AS product_count
       FROM stores s
-      JOIN users u ON s.owner_id = u.user_id
-      LEFT JOIN store_products sp ON sp.store_id = s.store_id
-      GROUP BY s.store_id, s.store_name, s.description, s.address, s.city,
-               s.latitude, s.longitude, s.contact_number, s.owner_id, u.full_name
+      LEFT JOIN users u ON s.owner_id = u.user_id
       ORDER BY s.store_name ASC
     `);
 
-    res.json({ success: true, data: rows });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ success: false, message: 'Failed to fetch stores.', error: error.message });
+    return res.json({ success: true, stores: rows });
+  } catch (err) {
+    console.error('getAllStores error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to load stores.' });
   }
-}
+};
 
-async function getStoreById(req, res) {
+// GET STORE BY ID + PRODUCTS
+exports.getStoreById = async (req, res) => {
+  const storeId = req.params.id;
+
   try {
-    const storeId = Number(req.params.id);
-
-    const [stores] = await pool.query(`
+    const [storeRows] = await pool.query(
+      `
       SELECT
         s.store_id,
         s.store_name,
@@ -46,42 +45,45 @@ async function getStoreById(req, res) {
         s.contact_number,
         u.full_name AS owner_name
       FROM stores s
-      JOIN users u ON s.owner_id = u.user_id
+      LEFT JOIN users u ON s.owner_id = u.user_id
       WHERE s.store_id = ?
-    `, [storeId]);
+      LIMIT 1
+      `,
+      [storeId]
+    );
 
-    if (stores.length === 0) {
+    if (storeRows.length === 0) {
       return res.status(404).json({ success: false, message: 'Store not found.' });
     }
 
-    const [products] = await pool.query(`
+    // Kuhaon ang products gikan sa store_products ug products
+    const [productRows] = await pool.query(
+      `
       SELECT
-        sp.listing_id,
-        sp.price,
-        sp.stock_quantity,
-        sp.is_available,
         p.product_id,
         p.product_name,
         p.brand,
-        c.category_name
+        p.description,
+        p.unit,
+        p.image_url,
+        c.category_name,
+        sp.*
       FROM store_products sp
       JOIN products p ON sp.product_id = p.product_id
       LEFT JOIN categories c ON p.category_id = c.category_id
       WHERE sp.store_id = ?
       ORDER BY p.product_name ASC
-    `, [storeId]);
+      `,
+      [storeId]
+    );
 
-    res.json({
+    return res.json({
       success: true,
-      data: {
-        ...stores[0],
-        products,
-      },
+      store: storeRows[0],
+      products: productRows,
     });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ success: false, message: 'Failed to fetch store.', error: error.message });
+  } catch (err) {
+    console.error('getStoreById error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to load store.' });
   }
-}
-
-module.exports = { getAllStores, getStoreById };
+};

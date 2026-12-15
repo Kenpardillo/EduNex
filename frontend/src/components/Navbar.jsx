@@ -24,13 +24,19 @@ export default function Navbar() {
   }, [navigate]);
 
   function handleLogout() {
+    const confirmLogout = window.confirm(
+      'Are you sure you want to log out of your EduStore account?'
+    );
+
+    if (!confirmLogout) return;
+
     clearSession();
     setUser(null);
     setMenuOpen(false);
     navigate('/');
   }
 
-  const hasValidSession = Boolean(user && user.token && user.role);
+  const hasValidSession = Boolean(user?.token && user?.role);
 
   const firstName = hasValidSession
     ? String(user.full_name || '').split(' ')[0]
@@ -41,7 +47,9 @@ export default function Navbar() {
       ? '/dashboard/seller'
       : user?.role === 'admin'
         ? '/dashboard/admin'
-        : null;
+        : user?.role === 'customer'
+          ? '/dashboard/customer'
+          : null;
 
   const navClass = ({ isActive }) =>
     `nav-link ${isActive ? 'active' : ''}`;
@@ -49,11 +57,16 @@ export default function Navbar() {
   return (
     <header className="site-navbar">
       <div className="navbar-inner">
+
+        {/* BRAND */}
         <Link to="/" className="brand" aria-label="EduStore homepage">
           <span className="brand-mark">E</span>
-          <span>EduStore<span style={{ color: '#71845f' }}>.</span></span>
+          <span>
+            EduStore<span style={{ color: '#E8412C' }}>.</span>
+          </span>
         </Link>
 
+        {/* MOBILE MENU */}
         <button
           type="button"
           className="nav-mobile-toggle"
@@ -64,34 +77,41 @@ export default function Navbar() {
           {menuOpen ? '✕' : '☰'}
         </button>
 
+        {/* NAVIGATION LINKS */}
         <nav className={`nav-links ${menuOpen ? 'mobile-open' : ''}`}>
-          <NavLink to="/" end className={navClass}>Home</NavLink>
-          <NavLink to="/products" className={navClass}>Products</NavLink>
-          <NavLink to="/stores" className={navClass}>Stores</NavLink>
-          <NavLink to="/analytics" className={navClass}>Analytics</NavLink>
+          {hasValidSession && (
+            <>
+              <NavLink to="/products" className={navClass}>
+                Products
+              </NavLink>
 
-          {dashboardLink && (
-            <NavLink to={dashboardLink} className={navClass}>
-              Dashboard
-            </NavLink>
+              <NavLink to="/stores" className={navClass}>
+                Stores
+              </NavLink>
+
+              {user.role === 'admin' && (
+                <NavLink to="/analytics" className={navClass}>
+                  Analytics
+                </NavLink>
+              )}
+
+              {dashboardLink && (
+                <NavLink to={dashboardLink} className={navClass}>
+                  Dashboard
+                </NavLink>
+              )}
+            </>
           )}
         </nav>
 
+        {/* ACCOUNT ACTIONS - WALA NA ANG LOGIN/REGISTER BUTTONS */}
         <div className="nav-actions">
-          {!hasValidSession ? (
-            <>
-              <Link to="/login" className="secondary-btn">
-                Login
-              </Link>
-              <Link to="/register" className="primary-btn">
-                Register
-              </Link>
-            </>
-          ) : (
+          {hasValidSession && (
             <>
               <span className="nav-user">
                 Hi, {firstName} ({user.role})
               </span>
+
               <button
                 type="button"
                 onClick={handleLogout}
@@ -102,6 +122,7 @@ export default function Navbar() {
             </>
           )}
         </div>
+
       </div>
     </header>
   );

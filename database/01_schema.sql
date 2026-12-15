@@ -4,6 +4,9 @@
 -- Database: edustore_db
 -- Note: Fictional/synthetic data only
 -- ============================================================
+CREATE DATABASE IF NOT EXISTS edustore_db;
+
+USE edustore_db;
 
 CREATE TABLE IF NOT EXISTS users (
     user_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

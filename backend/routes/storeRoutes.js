@@ -1,8 +1,8 @@
 const express = require('express');
 const router = express.Router();
-const { getAllStores, getStoreById } = require('../controllers/storeController');
+const storeController = require('../controllers/storeController');
 
-router.get('/', getAllStores);
-router.get('/:id', getStoreById);
+router.get('/', storeController.getAllStores);
+router.get('/:id', storeController.getStoreById);
 
 module.exports = router;
