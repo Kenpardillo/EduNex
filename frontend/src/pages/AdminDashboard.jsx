@@ -106,7 +106,7 @@ export default function AdminDashboard() {
             </tr>
           </thead>
           <tbody>
-            {stores.map((store) => (
+            stores.map{((store) => (
               <tr key={store.store_id}>
                 <td>{store.store_name}</td>
                 <td>{store.owner_name}</td>
