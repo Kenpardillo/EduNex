@@ -12,6 +12,7 @@ const storeRoutes = require('./routes/storeRoutes');
 const analyticsRoutes = require('./routes/analyticsRoutes');
 const sellerRoutes = require('./routes/sellerRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const recommendationRoutes = require('./routes/recommendationRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -53,6 +54,7 @@ app.use('/api/stores', storeRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/seller', sellerRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api', recommendationRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ success: false, message: 'API route not found.' });

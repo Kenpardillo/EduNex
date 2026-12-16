@@ -1,5 +1,5 @@
 
-const API_URL = 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 function getStoredUser() {
   try {
@@ -79,6 +79,22 @@ export function fetchProducts(search = '', categoryId = '') {
 
 export function fetchProductPrices(id) {
   return request(`/api/products/${id}/prices`);
+}
+
+export function fetchRecommendations({ productName, budget, category }) {
+  return request('/api/recommend', {
+    method: 'POST',
+    body: JSON.stringify({
+      product_name: productName,
+      budget,
+      category,
+    }),
+  });
+}
+
+export function fetchProductComparison(productName) {
+  const params = new URLSearchParams({ product: productName });
+  return request(`/api/compare?${params.toString()}`);
 }
 
 // AUTHENTICATION

@@ -19,6 +19,7 @@ import SellerDashboard from './pages/SellerDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import CustomerDashboard from './pages/CustomerDashboard';
 import Analytics from './pages/Analytics';
+import FloatingAssistant from './components/FloatingAssistant';
 
 import { getStoredUser } from './services/auth';
 
@@ -97,6 +98,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <FloatingAssistant />
     </div>
   );
 }
