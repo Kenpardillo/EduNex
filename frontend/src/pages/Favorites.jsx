@@ -1,64 +1,75 @@
-import { Link } from 'react-router-dom';
-import CustomerLayout from '../components/CustomerLayout';
+// frontend/src/pages/Favorites.jsx
+
 import { useFavorites } from '../context/FavoritesContext';
 
 export default function Favorites() {
-  const { favorites, toggleFavorite } = useFavorites();
+  const { favorites, removeFavorite } = useFavorites();
 
   return (
-    <CustomerLayout>
-      <div className="mb-6">
-        <h1 className="text-3xl font-extrabold text-[#26332A]">My Favorites</h1>
-        <p className="text-[#6E756D] text-sm mt-1">
-          Saved school supplies you want to compare later.
-        </p>
-      </div>
+    <div>
+      <h1 style={{ fontSize: '32px', fontWeight: 800, color: '#1F2937', marginBottom: '4px' }}>
+        Favorites
+      </h1>
+      <p style={{ color: '#6B7280', fontSize: '15px', marginBottom: '24px' }}>
+        Products you saved for price updates and quick comparison.
+      </p>
 
       {favorites.length === 0 ? (
-        <div className="bg-white border border-[#E6E3D8] rounded-xl p-10 text-center text-[#6E756D]">
-          No favorites yet. Click the 🤍 heart on any product to save it here.
+        <div
+          style={{
+            background: '#fff',
+            borderRadius: '16px',
+            padding: '40px',
+            textAlign: 'center',
+            color: '#6B7280',
+            boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
+          }}
+        >
+          No favorites yet. Click the heart icon on any product to add it here.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {favorites.map((product) => {
-            const id = product.product_id || product.id;
-            return (
-              <div
-                key={id}
-                className="relative bg-white border border-[#E6E3D8] rounded-xl p-6 shadow-sm flex flex-col justify-between"
-              >
-                <button
-                  type="button"
-                  onClick={() => toggleFavorite(product)}
-                  className="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#F5F3EC] flex items-center justify-center text-lg"
-                  title="Remove from Favorites"
-                >
-                  ❤️
-                </button>
-
-                <div>
-                  <h3 className="text-lg font-bold text-[#26332A] pr-8">
-                    {product.product_name || product.name}
-                  </h3>
-                  <p className="text-sm text-[#6E756D] mt-1">
-                    {product.category_name || 'School Supplies'}
-                  </p>
-                  <p className="text-sm font-bold text-[#26332A] mt-3">
-                    ₱{Number(product.lowest_price || product.price || 0).toFixed(2)}
-                  </p>
-                </div>
-
-                <Link
-                  to={`/products/${id}`}
-                  className="mt-4 inline-flex items-center justify-center w-fit px-4 h-9 text-xs font-bold rounded-lg bg-[#E8412C] hover:bg-[#CC3F31] text-white transition"
-                >
-                  Compare Prices
-                </Link>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' }}>
+          {favorites.map((product) => (
+            <div
+              key={product.id ?? product.name}
+              style={{
+                background: '#fff',
+                borderRadius: '16px',
+                padding: '22px',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
+              }}
+            >
+              <div style={{ fontWeight: 800, fontSize: '17px', color: '#1F2937', marginBottom: '6px' }}>
+                {product.name}
               </div>
-            );
-          })}
+              <div style={{ fontSize: '13px', color: '#6B7280', marginBottom: '10px' }}>
+                {product.store || 'EduBasic'} {product.category ? `· ${product.category}` : ''}
+              </div>
+              {product.price !== undefined && (
+                <div style={{ fontWeight: 700, fontSize: '14px', marginBottom: '14px' }}>
+                  Lowest price: ₱{Number(product.price).toFixed(2)}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => removeFavorite(product.id ?? product.name)}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: '8px',
+                  border: '1px solid #F5C2C0',
+                  background: '#FDECEA',
+                  color: '#D93025',
+                  fontWeight: 600,
+                  fontSize: '13px',
+                  cursor: 'pointer',
+                }}
+              >
+                Remove
+              </button>
+            </div>
+          ))}
         </div>
       )}
-    </CustomerLayout>
+    </div>
   );
 }

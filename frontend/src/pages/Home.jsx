@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -6,6 +5,7 @@ import {
   fetchProducts,
   fetchStores,
 } from '../services/api';
+import { isAuthenticated } from '../services/auth';
 
 function formatPrice(value) {
   if (value === null || value === undefined || value === '') {
@@ -36,6 +36,15 @@ export default function Home() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // Visitors who are not logged in are sent to the login page.
+  const isLoggedIn = isAuthenticated();
+  const productsLink = isLoggedIn ? '/products' : '/login';
+  const storesLink = isLoggedIn ? '/stores' : '/login';
+
+  function productDetailLink(id) {
+    return isLoggedIn ? `/products/${id}` : '/login';
+  }
 
   useEffect(() => {
     let isMounted = true;
@@ -79,95 +88,92 @@ export default function Home() {
   return (
     <main className="home-page">
 
-      
-      
-{/* HERO */}
-<section className="home-hero">
-  <div className="page-container hero-grid">
+      {/* HERO */}
+      <section className="home-hero">
+        <div className="page-container hero-grid">
 
-    {/* LEFT SIDE - HERO CONTENT */}
-    <div className="hero-content">
-      <div className="hero-label">
-        <span>✦</span> SMARTER SCHOOL SUPPLY DISCOVERY
-      </div>
+          {/* LEFT SIDE - HERO CONTENT */}
+          <div className="hero-content">
+            <div className="hero-label">
+              <span>✦</span> SMARTER SCHOOL SUPPLY DISCOVERY
+            </div>
 
-      <h1 className="hero-title ink-free-heading">
-        Find what you need.
-        <br />
-        <span>Save more every day.</span>
-      </h1>
+            <h1 className="hero-title ink-free-heading">
+              Find what you need.
+              <br />
+              <span>Save more every day.</span>
+            </h1>
 
-      <div className="hero-divider"></div>
+            <div className="hero-divider"></div>
 
-      <p className="hero-description">
-        Discover school supply stores in Digos City, compare prices, and find
-        affordable options before visiting a store. Make smarter shopping
-        decisions with EduStore Connect AI.
-      </p>
+            <p className="hero-description">
+              Discover school supply stores in Digos City, compare prices, and find
+              affordable options before visiting a store. Make smarter shopping
+              decisions with EduStore Connect AI.
+            </p>
 
-      <div className="hero-actions">
-        <Link to="/products" className="primary-btn">
-          Explore Products →
-        </Link>
+            <div className="hero-actions">
+              <Link to={productsLink} className="primary-btn">
+                Explore Products →
+              </Link>
 
-        <Link to="/stores" className="secondary-btn">
-          Discover Stores
-        </Link>
-      </div>
+              <Link to={storesLink} className="secondary-btn">
+                Discover Stores
+              </Link>
+            </div>
 
-      <div className="hero-trust">
-        <span>✓ Compare local store prices</span>
-        <span>✓ Find nearby school supplies</span>
-      </div>
-    </div>
-
-    {/* RIGHT SIDE - SCHOOL ESSENTIALS */}
-    <div className="hero-visual">
-      <div className="hero-decoration hero-decoration-one"></div>
-      <div className="hero-decoration hero-decoration-two"></div>
-
-      <div className="hero-illustration">
-        <div className="hero-card-top">
-          <span>YOUR SCHOOL ESSENTIALS</span>
-          <span>✦</span>
-        </div>
-
-        <div className="hero-product-icon">🎒</div>
-
-        <div className="illustration-item">
-          <span className="illustration-icon">📚</span>
-          <div>
-            <strong>School essentials</strong>
-            <small>Everything in one place</small>
+            <div className="hero-trust">
+              <span>✓ Compare local store prices</span>
+              <span>✓ Find nearby school supplies</span>
+            </div>
           </div>
-        </div>
 
-        <div className="illustration-item">
-          <span className="illustration-icon">🏷️</span>
-          <div>
-            <strong>Compare prices</strong>
-            <small>Find affordable options</small>
+          {/* RIGHT SIDE - SCHOOL ESSENTIALS */}
+          <div className="hero-visual">
+            <div className="hero-decoration hero-decoration-one"></div>
+            <div className="hero-decoration hero-decoration-two"></div>
+
+            <div className="hero-illustration">
+              <div className="hero-card-top">
+                <span>YOUR SCHOOL ESSENTIALS</span>
+                <span>✦</span>
+              </div>
+
+              <div className="hero-product-icon"></div>
+
+              <div className="illustration-item">
+                <span className="illustration-icon"></span>
+                <div>
+                  <strong>School essentials</strong>
+                  <small>Everything in one place</small>
+                </div>
+              </div>
+
+              <div className="illustration-item">
+                <span className="illustration-icon">🏷️</span>
+                <div>
+                  <strong>Compare prices</strong>
+                  <small>Find affordable options</small>
+                </div>
+              </div>
+
+              <div className="illustration-item">
+                <span className="illustration-icon">📍</span>
+                <div>
+                  <strong>Discover stores</strong>
+                  <small>Explore local shops</small>
+                </div>
+              </div>
+
+              <div className="hero-card-footer">
+                <span>Study smarter.</span>
+                <strong>Spend wiser. ♥</strong>
+              </div>
+            </div>
           </div>
+
         </div>
-
-        <div className="illustration-item">
-          <span className="illustration-icon">📍</span>
-          <div>
-            <strong>Discover stores</strong>
-            <small>Explore local shops</small>
-          </div>
-        </div>
-
-        <div className="hero-card-footer">
-          <span>Study smarter.</span>
-          <strong>Spend wiser. ♥</strong>
-        </div>
-      </div>
-    </div>
-
-  </div>
-</section>
-
+      </section>
 
       {/* STATISTICS - NO HOVER EFFECT */}
       <section className="page-container home-stats">
@@ -224,7 +230,7 @@ export default function Home() {
               </p>
             </div>
 
-            <Link to="/products" className="text-link">
+            <Link to={productsLink} className="text-link">
               View all products →
             </Link>
           </div>
@@ -265,7 +271,7 @@ export default function Home() {
                     </div>
 
                     <Link
-                      to={`/products/${product.product_id}`}
+                      to={productDetailLink(product.product_id)}
                       className="primary-btn product-action"
                     >
                       Compare Prices <span>→</span>
@@ -277,7 +283,7 @@ export default function Home() {
           )}
 
           <div className="mobile-view-all">
-            <Link to="/products" className="secondary-btn">
+            <Link to={productsLink} className="secondary-btn">
               View All Products →
             </Link>
           </div>
@@ -302,7 +308,7 @@ export default function Home() {
                 Check their locations and compare products before visiting.
               </p>
 
-              <Link to="/stores" className="coral-btn">
+              <Link to={storesLink} className="coral-btn">
                 Explore Local Stores →
               </Link>
             </div>

@@ -1,27 +1,61 @@
-const STORAGE_KEY = 'edustore_user';
+// frontend/src/services/auth.js
 
-export function getStoredUser() {
+import {
+  checkPriceUpdatesOnLogin,
+  handleLogoutNotification,
+} from './notifications';
+
+const USER_KEY = 'edustore_user';
+
+export function saveSession(result) {
+  const user = result?.user || result || {};
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+
+  if (result?.token) {
+    localStorage.setItem('token', result.token);
+  }
+
+  const displayName =
+    user.name ||
+    `${user.firstName || ''} ${user.lastName || ''}`.trim() ||
+    'Student';
+
+  checkPriceUpdatesOnLogin(displayName);
+}
+
+export function getCurrentUser() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    return JSON.parse(localStorage.getItem(USER_KEY));
   } catch {
     return null;
   }
 }
 
-export function saveSession(session) {
-  // API returns { user: {...}, token }. The rest of the app expects flat
-  // fields (full_name, email, role, token), so flatten before storing.
-  const normalized =
-    session && session.user
-      ? { ...session.user, token: session.token }
-      : session;
-
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
-  window.dispatchEvent(new Event('edustore-auth-changed'));
+export function getStoredUser() {
+  try {
+    return JSON.parse(localStorage.getItem(USER_KEY));
+  } catch {
+    return null;
+  }
 }
 
-export function clearSession() {
-  localStorage.removeItem(STORAGE_KEY);
-  window.dispatchEvent(new Event('edustore-auth-changed'));
+export function isAuthenticated() {
+  return !!localStorage.getItem(USER_KEY);
 }
+
+export function logout() {
+  handleLogoutNotification();
+
+  // Clear ALL possible user/session keys
+  localStorage.removeItem(USER_KEY);
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  localStorage.removeItem('edustore_user');
+  sessionStorage.clear();
+
+  // Redirect to the Home landing page
+  window.location.replace('/');
+}
+
+// The Navbar imports "clearSession", so export logout under that name too.
+export { logout as clearSession };

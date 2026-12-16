@@ -1,6 +1,9 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+// frontend/src/App.jsx
+
+import { Navigate, Route, Routes } from 'react-router-dom';
 
 import Navbar from './components/Navbar';
+import CustomerLayout from './components/CustomerLayout';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -9,6 +12,8 @@ import ProductDetail from './pages/ProductDetail';
 import Stores from './pages/Stores';
 import StoreDetail from './pages/StoreDetail';
 import Favorites from './pages/Favorites';
+import Profile from './pages/Profile';
+import Settings from './pages/Settings';
 
 import SellerDashboard from './pages/SellerDashboard';
 import AdminDashboard from './pages/AdminDashboard';
@@ -26,74 +31,72 @@ function RequireLogin({ children }) {
 function RequireRole({ role, children }) {
   const user = getStoredUser();
   if (!user) return <Navigate to="/login" replace />;
-  if (user.role !== role) return <Navigate to="/" replace />;
+  if (user.role !== role && !(role === 'customer' && user.role === 'student')) {
+    return <Navigate to="/" replace />;
+  }
   return children;
 }
 
 export default function App() {
-  const location = useLocation();
-  const user = getStoredUser();
-
-  const isCustomerPortal =
-    Boolean(user) &&
-    user.role === 'customer' &&
-    (location.pathname.startsWith('/dashboard/customer') ||
-      location.pathname.startsWith('/products') ||
-      location.pathname.startsWith('/stores') ||
-      location.pathname.startsWith('/favorites'));
-
-  const isDashboard =
-    location.pathname.startsWith('/dashboard/') || isCustomerPortal;
-
   return (
     <div className="min-h-screen bg-base-200">
-      {!isDashboard && <Navbar />}
-
       <Routes>
         <Route
           path="/"
           element={
-            user?.role === 'customer' ? (
-              <Navigate to="/dashboard/customer" replace />
-            ) : (
+            <>
+              <Navbar />
               <Home />
-            )
+            </>
           }
         />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-        <Route path="/favorites" element={<RequireLogin><Favorites /></RequireLogin>} />
-        <Route path="/products" element={<RequireLogin><Products /></RequireLogin>} />
-        <Route path="/products/:id" element={<RequireLogin><ProductDetail /></RequireLogin>} />
-        <Route path="/stores" element={<RequireLogin><Stores /></RequireLogin>} />
-        <Route path="/stores/:id" element={<RequireLogin><StoreDetail /></RequireLogin>} />
+        <Route
+          element={
+            <RequireLogin>
+              <CustomerLayout />
+            </RequireLogin>
+          }
+        >
+          <Route path="/dashboard/customer" element={<CustomerDashboard />} />
+          <Route path="/products" element={<Products />} />
+          <Route path="/products/:id" element={<ProductDetail />} />
+          <Route path="/stores" element={<Stores />} />
+          <Route path="/stores/:id" element={<StoreDetail />} />
+          <Route path="/favorites" element={<Favorites />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/settings" element={<Settings />} />
+        </Route>
 
         <Route
           path="/dashboard/admin"
-          element={<RequireRole role="admin"><AdminDashboard /></RequireRole>}
+          element={
+            <RequireRole role="admin">
+              <AdminDashboard />
+            </RequireRole>
+          }
         />
         <Route
           path="/dashboard/seller"
-          element={<RequireRole role="seller"><SellerDashboard /></RequireRole>}
-        />
-        <Route
-          path="/dashboard/customer"
-          element={<RequireRole role="customer"><CustomerDashboard /></RequireRole>}
+          element={
+            <RequireRole role="seller">
+              <SellerDashboard />
+            </RequireRole>
+          }
         />
         <Route
           path="/analytics"
-          element={<RequireRole role="admin"><Analytics /></RequireRole>}
+          element={
+            <RequireRole role="admin">
+              <Analytics />
+            </RequireRole>
+          }
         />
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-
-      {!isDashboard && (
-        <footer className="py-6 text-center text-sm opacity-70">
-          EduStore Connect AI — Digos City, Philippines. All rights reserved.
-        </footer>
-      )}
     </div>
   );
 }

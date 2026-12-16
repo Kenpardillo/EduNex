@@ -1,9 +1,10 @@
+
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import CustomerLayout from '../components/CustomerLayout';
 
 export default function StoreDetail() {
   const { id } = useParams();
+
   const [store, setStore] = useState(null);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -14,6 +15,7 @@ export default function StoreDetail() {
       try {
         setLoading(true);
         setError('');
+
         const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
         const res = await fetch(`${apiUrl}/api/stores/${id}`);
@@ -24,6 +26,7 @@ export default function StoreDetail() {
         }
 
         const storeData = data.store || data;
+
         setStore(storeData);
         setProducts(data.products || storeData.products || []);
       } catch (err) {
@@ -33,58 +36,65 @@ export default function StoreDetail() {
         setLoading(false);
       }
     }
+
     loadStore();
   }, [id]);
 
   if (loading) {
-    return (
-      <CustomerLayout>
-        <p className="text-[#6E756D] text-sm">Loading store details...</p>
-      </CustomerLayout>
-    );
+    return <p className="text-[#6E756D] text-sm">Loading store details...</p>;
   }
 
   if (error || !store) {
     return (
-      <CustomerLayout>
+      <div>
         <div className="bg-[#E8412C]/10 border border-[#E8412C]/30 text-[#C83220] rounded-xl p-4 text-sm">
           {error || 'Store not found.'}
         </div>
-        <Link to="/stores" className="inline-block mt-4 text-sm font-bold text-[#55735A]">
+
+        <Link
+          to="/stores"
+          className="inline-block mt-4 text-sm font-bold text-[#55735A]"
+        >
           ← Back to Stores
         </Link>
-      </CustomerLayout>
+      </div>
     );
   }
 
   const mapQuery = encodeURIComponent(
-    store.address || store.city
-      ? `${store.address || ''}, ${store.city || ''}, Philippines`
-      : store.store_name || 'Digos City, Philippines'
+    `${store.address || ''}, ${store.city || 'Digos City'}, Philippines`
   );
 
   return (
-    <CustomerLayout>
-      <Link to="/stores" className="text-sm font-bold text-[#55735A] hover:underline">
+    <div>
+      <Link
+        to="/stores"
+        className="text-sm font-bold text-[#55735A] hover:underline"
+      >
         ← Back to Stores
       </Link>
 
-      {/* STORE INFO */}
       <div className="bg-white rounded-2xl border border-[#E6E3D8] p-6 mt-4 shadow-sm">
         <h1 className="text-3xl font-extrabold text-[#26332A]">
           {store.store_name || store.name}
         </h1>
+
         <p className="text-sm text-[#6E756D] mt-1">
           📍 {store.address || store.city || 'Digos City, Philippines'}
         </p>
+
         {store.description && (
-          <p className="text-sm text-[#26332A] mt-3">{store.description}</p>
+          <p className="text-sm text-[#26332A] mt-3">
+            {store.description}
+          </p>
         )}
       </div>
 
-      {/* MAP */}
       <div className="bg-white rounded-2xl border border-[#E6E3D8] p-4 mt-6 shadow-sm">
-        <h2 className="text-sm font-bold text-[#26332A] mb-3">🗺️ Store Location Map</h2>
+        <h2 className="text-sm font-bold text-[#26332A] mb-3">
+          🗺️ Store Location Map
+        </h2>
+
         <iframe
           title="Store Location"
           width="100%"
@@ -96,7 +106,6 @@ export default function StoreDetail() {
         />
       </div>
 
-      {/* PRODUCTS IN STORE */}
       <h2 className="text-lg font-bold text-[#26332A] mt-8 mb-4">
         Products in this Store
       </h2>
@@ -116,13 +125,16 @@ export default function StoreDetail() {
                 <h3 className="text-base font-bold text-[#26332A]">
                   {p.product_name || p.name}
                 </h3>
+
                 <p className="text-sm text-[#6E756D] mt-1">
                   {p.brand ? `${p.brand} · ` : ''}
                   {p.category_name || 'School Supplies'}
                 </p>
+
                 <p className="text-sm font-bold text-[#26332A] mt-3">
                   ₱{Number(p.price || p.lowest_price || 0).toFixed(2)}
                 </p>
+
                 <p className="text-sm text-[#6E756D] mt-1">
                   Stock: {p.stock ?? p.total_stock ?? 0}
                 </p>
@@ -138,6 +150,6 @@ export default function StoreDetail() {
           ))}
         </div>
       )}
-    </CustomerLayout>
+    </div>
   );
 }
