@@ -1,241 +1,180 @@
-// frontend/src/components/Navbar.jsx
-
-import { useState, useEffect } from 'react';
-import { getNotifications, markAllAsRead } from '../services/notifications';
-import { getStoredUser } from '../services/auth';
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { getStoredUser, logout, userHasRole } from '../services/auth';
+import NotificationBell from './NotificationBell';
+import {
+  MapPin,
+  Store,
+  TrendingUp,
+  Sparkles,
+  LogOut,
+  Menu,
+  X,
+  LayoutDashboard,
+  ShoppingBag,
+  UserRound,
+} from 'lucide-react';
 
 export default function Navbar() {
-  const [open, setOpen] = useState(false);
-  const [notifs, setNotifs] = useState(getNotifications());
-  const [user, setUser] = useState(getStoredUser());
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [user, setUser] = useState(() => getStoredUser());
+  const location = useLocation();
+  const isHome = location.pathname === '/';
+  const canViewAnalytics = userHasRole(user, 'admin') || userHasRole(user, 'seller');
 
   useEffect(() => {
-    const refreshNotifs = () => setNotifs(getNotifications());
-    const refreshUser = () => setUser(getStoredUser());
-
-    window.addEventListener('notifications-updated', refreshNotifs);
-    window.addEventListener('storage', refreshUser);
-
-    return () => {
-      window.removeEventListener('notifications-updated', refreshNotifs);
-      window.removeEventListener('storage', refreshUser);
-    };
+    const updateUser = () => setUser(getStoredUser());
+    window.addEventListener('edustore-session-update', updateUser);
+    return () => window.removeEventListener('edustore-session-update', updateUser);
   }, []);
 
-  const hasUnread = notifs.some((n) => !n.read);
+  const isActive = (path) =>
+    location.pathname === path || location.pathname.startsWith(path + '/');
 
-  const userName =
-    user?.name ||
-    `${user?.firstName || ''} ${user?.lastName || ''}`.trim() ||
-    '';
+  const roleLinks = () => {
+    if (!user) return null;
+    return (
+      <>
+        {userHasRole(user, 'admin') && (
+          <Link to="/dashboard/admin" className="nav-link">
+            <LayoutDashboard size={18} /> Admin
+          </Link>
+        )}
+        {userHasRole(user, 'seller') && (
+          <Link to="/dashboard/seller" className="nav-link">
+            <Store size={18} /> Seller
+          </Link>
+        )}
+        {!userHasRole(user, 'admin') && !userHasRole(user, 'seller') && (
+          <Link to="/dashboard/customer" className="nav-link">
+            <LayoutDashboard size={18} /> Dashboard
+          </Link>
+        )}
+      </>
+    );
+  };
 
-  const accountType =
-    user?.role === 'student' || user?.role === 'customer'
-      ? 'Student Account'
-      : user?.role
-      ? `${user.role.charAt(0).toUpperCase()}${user.role.slice(1)} Account`
-      : '';
+  const handleLogout = () => {
+    logout();
+  };
 
   return (
-    <>
-      <style>{`
-        .top-header {
-          display: flex !important;
-          justify-content: space-between !important;
-          align-items: center !important;
-          padding: 14px 28px !important;
-          background: #ffffff !important;
-          border-bottom: 1px solid #e8e5dc !important;
-          width: 100% !important;
-          box-sizing: border-box !important;
-          font-family: system-ui, -apple-system, sans-serif;
-        }
-        .header-left {
-          display: flex !important;
-          flex-direction: column !important;
-          line-height: 1.2 !important;
-        }
-        .header-left .portal-label {
-          font-size: 11px !important;
-          font-weight: 700 !important;
-          letter-spacing: 0.06em !important;
-          color: #7a7a7a !important;
-          text-transform: uppercase !important;
-        }
-        .header-left h1 {
-          margin: 2px 0 0 !important;
-          font-size: 16px !important;
-          font-weight: 700 !important;
-          color: #222 !important;
-        }
-        .header-right {
-          display: flex !important;
-          align-items: center !important;
-          gap: 16px !important;
-        }
-        .notification-wrapper {
-          position: relative !important;
-        }
-        .bell-btn {
-          position: relative !important;
-          width: 44px !important;
-          height: 44px !important;
-          border-radius: 12px !important;
-          background: #f3f1eb !important;
-          border: none !important;
-          cursor: pointer !important;
-          font-size: 20px !important;
-        }
-        .notif-dot {
-          position: absolute !important;
-          top: 8px !important;
-          right: 8px !important;
-          width: 10px !important;
-          height: 10px !important;
-          background: #e63926 !important;
-          border-radius: 50% !important;
-          border: 2px solid #f3f1eb !important;
-        }
-        .notif-dropdown {
-          position: absolute !important;
-          top: 54px !important;
-          right: 0 !important;
-          width: 320px !important;
-          background: #fff !important;
-          border-radius: 12px !important;
-          box-shadow: 0 8px 24px rgba(0,0,0,0.12) !important;
-          border: 1px solid #e5e2d9 !important;
-          z-index: 1000 !important;
-          overflow: hidden !important;
-        }
-        .notif-header {
-          display: flex !important;
-          justify-content: space-between !important;
-          padding: 12px 16px !important;
-          background: #f8f7f3 !important;
-          border-bottom: 1px solid #e5e2d9 !important;
-          font-size: 14px !important;
-        }
-        .mark-read-btn {
-          background: none !important;
-          border: none !important;
-          color: #e63926 !important;
-          font-size: 12px !important;
-          font-weight: 600 !important;
-          cursor: pointer !important;
-        }
-        .notif-list {
-          max-height: 280px !important;
-          overflow-y: auto !important;
-        }
-        .notif-item {
-          padding: 12px 16px !important;
-          border-bottom: 1px solid #f0eee6 !important;
-          font-size: 13px !important;
-          color: #333 !important;
-          display: flex !important;
-          flex-direction: column !important;
-          gap: 4px !important;
-        }
-        .notif-item.unread {
-          background: #fdf6f5 !important;
-        }
-        .notif-time {
-          font-size: 11px !important;
-          color: #888 !important;
-        }
-        .notif-empty {
-          padding: 16px !important;
-          text-align: center !important;
-          color: #888 !important;
-          font-size: 13px !important;
-        }
-        .profile-block {
-          display: flex !important;
-          align-items: center !important;
-          gap: 10px !important;
-        }
-        .profile-block .avatar {
-          width: 40px !important;
-          height: 40px !important;
-          border-radius: 50% !important;
-          background: #4f6f52 !important;
-          color: #fff !important;
-          font-weight: 700 !important;
-          display: flex !important;
-          align-items: center !important;
-          justify-content: center !important;
-        }
-        .profile-info {
-          display: flex !important;
-          flex-direction: column !important;
-          line-height: 1.2 !important;
-        }
-        .profile-info strong {
-          font-size: 14px !important;
-          color: #1f2937 !important;
-        }
-        .profile-info span {
-          font-size: 12px !important;
-          color: #6b7280 !important;
-        }
-      `}</style>
-
-      <header className="top-header">
-        <div className="header-left">
-          <span className="portal-label">CUSTOMER PORTAL</span>
-          <h1>EduStore Connect AI</h1>
-        </div>
-
-        {user && (
-          <div className="header-right">
-            <div className="notification-wrapper">
-              <button
-                className="bell-btn"
-                onClick={() => setOpen((v) => !v)}
-                aria-label="Notifications"
-              >
-                🔔
-                {hasUnread && <span className="notif-dot" />}
-              </button>
-
-              {open && (
-                <div className="notif-dropdown">
-                  <div className="notif-header">
-                    <strong>Notifications</strong>
-                    <button className="mark-read-btn" onClick={markAllAsRead}>
-                      Mark all as read
-                    </button>
-                  </div>
-                  <div className="notif-list">
-                    {notifs.length === 0 ? (
-                      <div className="notif-empty">No notifications yet.</div>
-                    ) : (
-                      notifs.map((n) => (
-                        <div
-                          key={n.id}
-                          className={`notif-item ${n.read ? '' : 'unread'}`}
-                        >
-                          <div>{n.message}</div>
-                          <div className="notif-time">{n.time}</div>
-                        </div>
-                      ))
-                    )}
-                  </div>
+    <nav className={isHome ? 'home-navbar' : 'fixed top-0 z-50 w-full glass app-header'}>
+      <div className={isHome ? 'home-navbar__inner' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'}>
+        <div className={isHome ? 'home-navbar__row' : 'flex items-center justify-between h-16'}>
+          <Link to="/" className={isHome ? 'home-brand' : 'flex items-center gap-2 font-space text-xl font-bold tracking-tight'}>
+            {isHome ? (
+              <>
+                <span className="home-brand__icon" aria-hidden="true">
+                  <ShoppingBag size={21} strokeWidth={2.2} />
+                  <span>•ᴗ•</span>
+                </span>
+                <span className="home-brand__text">
+                  <strong>EduStore</strong>
+                  <small>Connect AI</small>
+                </span>
+              </>
+            ) : (
+              <>
+                <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-white font-bold text-xs shadow-[0_0_10px_rgba(129,116,232,0.25)]">
+                  E
                 </div>
-              )}
-            </div>
+                <span className="text-cyber">EduStore</span>
+                <span className="text-[#17134B] opacity-80">Connect AI</span>
+              </>
+            )}
+          </Link>
 
-            <div className="profile-block">
-              <div className="avatar">{userName.charAt(0).toUpperCase()}</div>
-              <div className="profile-info">
-                <strong>{userName}</strong>
-                <span>{accountType}</span>
-              </div>
-            </div>
+          <div className={isHome ? 'home-navbar__links' : 'hidden md:flex items-center gap-6'}>
+            <Link
+              to="/"
+              className={isHome ? `home-nav-link${isActive('/') ? ' is-active' : ''}` : isActive('/') ? 'nav-link-active' : 'nav-link'}
+            >
+              <Sparkles size={18} /> <span>Explore</span>
+            </Link>
+            <Link
+              to="/stores"
+              className={isHome ? `home-nav-link${isActive('/stores') ? ' is-active' : ''}` : isActive('/stores') ? 'nav-link-active' : 'nav-link'}
+            >
+              <MapPin size={18} /> <span>Stores Map</span>
+            </Link>
+            {canViewAnalytics && (
+              <Link
+                to="/analytics"
+                className={isHome ? `home-nav-link${isActive('/analytics') ? ' is-active' : ''}` : isActive('/analytics') ? 'nav-link-active' : 'nav-link'}
+              >
+                <TrendingUp size={18} /> <span>AI Analytics</span>
+              </Link>
+            )}
+            {!isHome && roleLinks()}
           </div>
-        )}
-      </header>
-    </>
+
+          <div className={isHome ? 'home-navbar__actions' : 'flex items-center gap-3'}>
+            {!user ? (
+              <Link to="/login" className={isHome ? 'home-login-button' : 'btn-cyber text-sm px-4 py-2'}>
+                {isHome && <UserRound size={15} />}
+                Login
+              </Link>
+            ) : (
+              <div className={isHome ? 'home-user-actions' : 'flex items-center gap-2'}>
+                <NotificationBell />
+                <div className={isHome ? 'home-user-name' : 'text-sm font-mono text-emerald'}>{user.name || user.email}</div>
+                <button
+                  onClick={handleLogout}
+                  className={isHome ? 'home-signout' : 'text-sm text-[#716C8A] hover:text-[#17134B] transition flex items-center gap-1'}
+                >
+                  <LogOut size={16} /> Sign out
+                </button>
+              </div>
+            )}
+            <button
+              className={isHome ? 'home-menu-toggle' : 'md:hidden flex items-center p-2 text-[#17134B]'}
+              onClick={() => setMobileOpen(!mobileOpen)}
+              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileOpen}
+            >
+              {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {mobileOpen && (
+        <div className={isHome ? 'home-mobile-menu' : 'md:hidden glass border-t border-[#DDD7F5] p-4 space-y-3'}>
+          <Link to="/" onClick={() => setMobileOpen(false)} className={isHome ? 'home-mobile-link' : 'nav-link'}>
+            <Sparkles size={18} /> Explore
+          </Link>
+          <Link to="/stores" onClick={() => setMobileOpen(false)} className={isHome ? 'home-mobile-link' : 'nav-link'}>
+            <MapPin size={18} /> Stores Map
+          </Link>
+          {canViewAnalytics && (
+            <Link to="/analytics" onClick={() => setMobileOpen(false)} className={isHome ? 'home-mobile-link' : 'nav-link'}>
+              <TrendingUp size={18} /> AI Analytics
+            </Link>
+          )}
+          {!isHome && roleLinks()}
+          {!user ? (
+            <Link
+              to="/login"
+              onClick={() => setMobileOpen(false)}
+              className={isHome ? 'home-login-button home-login-button--mobile' : 'btn-cyber text-sm block w-fit px-4 py-2'}
+            >
+              {isHome && <UserRound size={15} />}
+              Login
+            </Link>
+          ) : (
+            <button
+              onClick={() => {
+                setMobileOpen(false);
+                handleLogout();
+              }}
+              className={isHome ? 'home-mobile-link' : 'text-sm text-[#716C8A] hover:text-[#17134B] flex items-center gap-2'}
+            >
+              <LogOut size={16} /> Sign out
+            </button>
+          )}
+        </div>
+      )}
+    </nav>
   );
 }

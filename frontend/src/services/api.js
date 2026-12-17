@@ -1,9 +1,11 @@
 
+import { checkFavoritePriceChanges } from './notifications';
+
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 function getStoredUser() {
   try {
-    const raw = localStorage.getItem('edustore_user');
+    const raw = localStorage.getItem('edustore_user') || sessionStorage.getItem('edustore_user');
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -20,8 +22,9 @@ async function request(path, options = {}) {
   };
 
   // Attach the real JWT token when available
-  if (user && user.token) {
-    headers.Authorization = `Bearer ${user.token}`;
+  const token = localStorage.getItem('token') || sessionStorage.getItem('token') || user?.token;
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
   }
 
   const response = await fetch(`${API_URL}${path}`, {
@@ -66,22 +69,23 @@ export function fetchCategories() {
 }
 
 // PRODUCTS
-export function fetchProducts(search = '', categoryId = '') {
+export async function fetchProducts(search = '', categoryId = '') {
   const params = new URLSearchParams();
 
   if (search) params.set('search', search);
   if (categoryId) params.set('category_id', categoryId);
 
   const query = params.toString();
-
-  return request(`/api/products${query ? `?${query}` : ''}`);
+  const products = await request(`/api/products${query ? `?${query}` : ''}`);
+  checkFavoritePriceChanges(products);
+  return products;
 }
 
 export function fetchProductPrices(id) {
   return request(`/api/products/${id}/prices`);
 }
 
-export function fetchRecommendations({ productName, budget, category }) {
+export function fetchProductRecommendations({ productName, budget, category }) {
   return request('/api/recommend', {
     method: 'POST',
     body: JSON.stringify({
@@ -92,10 +96,14 @@ export function fetchRecommendations({ productName, budget, category }) {
   });
 }
 
-export function fetchProductComparison(productName) {
+export function fetchPriceComparison(productName, productId) {
   const params = new URLSearchParams({ product: productName });
+  if (productId) params.set('product_id', productId);
   return request(`/api/compare?${params.toString()}`);
 }
+
+export const fetchRecommendations = fetchProductRecommendations;
+export const fetchProductComparison = fetchPriceComparison;
 
 // AUTHENTICATION
 // Uses the actual backend login endpoint and JWT token
@@ -106,6 +114,13 @@ export function loginUser(email, password) {
       email: email.trim().toLowerCase(),
       password,
     }),
+  });
+}
+
+export function changePassword(currentPassword, newPassword) {
+  return request('/api/auth/password', {
+    method: 'PATCH',
+    body: JSON.stringify({ currentPassword, newPassword }),
   });
 }
 
@@ -125,6 +140,17 @@ export function registerUser({ fullName, email, password, phone }) {
 // SELLER DASHBOARD
 export function fetchMyStore() {
   return request('/api/seller/me');
+}
+
+export function fetchMySellerApplication() {
+  return request('/api/seller/applications/me');
+}
+
+export function submitSellerApplication(application) {
+  return request('/api/seller/applications', {
+    method: 'POST',
+    body: JSON.stringify(application),
+  });
 }
 
 export function updateListing(
@@ -152,6 +178,17 @@ export function fetchAdminUsers() {
 
 export function fetchAdminStores() {
   return request('/api/admin/stores');
+}
+
+export function fetchAdminSellerApplications() {
+  return request('/api/admin/seller-applications');
+}
+
+export function reviewSellerApplication(applicationId, status, decisionNote = '') {
+  return request(`/api/admin/seller-applications/${applicationId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status, decisionNote }),
+  });
 }
 
 // ANALYTICS

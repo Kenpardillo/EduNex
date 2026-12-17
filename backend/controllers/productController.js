@@ -35,6 +35,7 @@ async function getAllProducts(req, res) {
         p.product_name,
         p.brand,
         p.description,
+        p.image_url,
         p.unit,
         p.category_id,
         c.category_name,
@@ -52,7 +53,7 @@ async function getAllProducts(req, res) {
     }
 
     sql += `
-      GROUP BY p.product_id, p.product_name, p.brand, p.description,
+      GROUP BY p.product_id, p.product_name, p.brand, p.description, p.image_url,
                p.unit, p.category_id, c.category_name
       ORDER BY p.product_name ASC
     `;
@@ -75,6 +76,7 @@ async function getProductById(req, res) {
         p.product_name,
         p.brand,
         p.description,
+        p.image_url,
         p.unit,
         p.category_id,
         c.category_name,
@@ -86,7 +88,7 @@ async function getProductById(req, res) {
       LEFT JOIN store_products sp
         ON sp.product_id = p.product_id AND sp.is_available = 1
       WHERE p.product_id = ?
-      GROUP BY p.product_id, p.product_name, p.brand, p.description,
+      GROUP BY p.product_id, p.product_name, p.brand, p.description, p.image_url,
                p.unit, p.category_id, c.category_name
     `, [productId]);
 

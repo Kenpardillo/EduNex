@@ -20,20 +20,20 @@ export default function CustomerLayout() {
     padding: '12px 14px',
     borderRadius: '10px',
     border: 'none',
-    background: isActive(path) ? '#5B7A56' : 'transparent',
-    color: isActive(path) ? '#fff' : '#1F2937',
+    background: isActive(path) ? '#DCD5FF' : 'transparent',
+    color: '#17134B',
     cursor: 'pointer',
     fontWeight: 600,
     fontSize: '14px',
   });
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: '#F7F5EF' }}>
+    <div style={{ display: 'flex', minHeight: '100vh', background: '#F5F4FC', color: '#17134B' }}>
       <aside
         style={{
           width: '240px',
-          background: '#E9EFE6',
-          borderRight: '1px solid #D6D1C4',
+          background: '#E9E6FA',
+          borderRight: '1px solid #DDD7F5',
           padding: '20px 16px',
           display: 'flex',
           flexDirection: 'column',
@@ -47,7 +47,7 @@ export default function CustomerLayout() {
               width: '38px',
               height: '38px',
               borderRadius: '10px',
-              background: '#4F6F52',
+              background: '#8174E8',
               color: '#fff',
               display: 'flex',
               alignItems: 'center',
@@ -58,17 +58,17 @@ export default function CustomerLayout() {
             🎓
           </div>
           <div>
-            <div style={{ fontWeight: 800, fontSize: '15px', color: '#1F2937' }}>
+            <div style={{ fontWeight: 800, fontSize: '15px', color: '#17134B' }}>
               EduStore
             </div>
-            <div style={{ fontSize: '11px', color: '#55735A', fontWeight: 700 }}>
+            <div style={{ fontSize: '11px', color: '#8174E8', fontWeight: 700 }}>
               CONNECT AI
             </div>
           </div>
         </div>
 
         <div>
-          <div style={{ fontSize: '11px', fontWeight: 700, color: '#7A7A7A', marginBottom: '8px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#716C8A', marginBottom: '8px' }}>
             MAIN MENU
           </div>
           <nav style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -88,7 +88,7 @@ export default function CustomerLayout() {
         </div>
 
         <div>
-          <div style={{ fontSize: '11px', fontWeight: 700, color: '#7A7A7A', marginBottom: '8px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#716C8A', marginBottom: '8px' }}>
             ACCOUNT
           </div>
           <nav style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>

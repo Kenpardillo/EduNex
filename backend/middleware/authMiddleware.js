@@ -9,7 +9,17 @@ function authenticate(req, res, next) {
   }
 
   try {
-    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    const roles = Array.isArray(payload.roles)
+      ? payload.roles
+      : payload.role
+        ? [payload.role]
+        : [];
+    req.user = {
+      ...payload,
+      userId: payload.userId || payload.id,
+      roles,
+    };
     next();
   } catch (error) {
     return res.status(401).json({ success: false, message: 'Invalid or expired session.' });
@@ -18,7 +28,8 @@ function authenticate(req, res, next) {
 
 function requireRole(...roles) {
   return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) {
+    const userRoles = req.user?.roles || (req.user?.role ? [req.user.role] : []);
+    if (!roles.some((role) => userRoles.includes(role))) {
       return res.status(403).json({ success: false, message: 'Access denied.' });
     }
     next();

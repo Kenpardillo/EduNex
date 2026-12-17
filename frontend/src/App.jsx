@@ -1,6 +1,6 @@
 // frontend/src/App.jsx
 
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
 import Navbar from './components/Navbar';
 import CustomerLayout from './components/CustomerLayout';
@@ -19,21 +19,36 @@ import SellerDashboard from './pages/SellerDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import CustomerDashboard from './pages/CustomerDashboard';
 import Analytics from './pages/Analytics';
+import SellerApplication from './pages/SellerApplication';
 import FloatingAssistant from './components/FloatingAssistant';
 
-import { getStoredUser } from './services/auth';
+import { getStoredUser, userHasRole } from './services/auth';
 
 function RequireLogin({ children }) {
   const user = getStoredUser();
-  if (!user) return <Navigate to="/login" replace />;
+  const location = useLocation();
+  if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
   return children;
 }
 
 function RequireRole({ role, children }) {
   const user = getStoredUser();
-  if (!user) return <Navigate to="/login" replace />;
-  if (user.role !== role && !(role === 'customer' && user.role === 'student')) {
+  const location = useLocation();
+  if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
+  if (!userHasRole(user, role) && !(role === 'customer' && user.role === 'student')) {
+    if (role === 'seller') {
+      return <Navigate to="/seller/apply" state={{ sellerAccessDenied: true }} replace />;
+    }
     return <Navigate to="/" replace />;
+  }
+  return children;
+}
+
+function RequireAnalyticsAccess({ children }) {
+  const user = getStoredUser();
+  if (!user) return <Navigate to="/login" replace />;
+  if (!userHasRole(user, 'admin') && !userHasRole(user, 'seller')) {
+    return <Navigate to="/dashboard/customer" replace />;
   }
   return children;
 }
@@ -53,6 +68,22 @@ export default function App() {
         />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route
+          path="/seller/apply"
+          element={
+            <RequireLogin>
+              <SellerApplication />
+            </RequireLogin>
+          }
+        />
+        <Route
+          path="/analytics"
+          element={
+            <RequireAnalyticsAccess>
+              <Analytics />
+            </RequireAnalyticsAccess>
+          }
+        />
 
         <Route
           element={
@@ -87,15 +118,6 @@ export default function App() {
             </RequireRole>
           }
         />
-        <Route
-          path="/analytics"
-          element={
-            <RequireRole role="admin">
-              <Analytics />
-            </RequireRole>
-          }
-        />
-
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <FloatingAssistant />
