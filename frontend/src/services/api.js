@@ -3,16 +3,20 @@ import { checkFavoritePriceChanges } from './notifications';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
+// ================= STORED USER =================
 function getStoredUser() {
   try {
-    const raw = localStorage.getItem('edustore_user') || sessionStorage.getItem('edustore_user');
+    const raw =
+      localStorage.getItem('edustore_user') ||
+      sessionStorage.getItem('edustore_user');
+
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
 }
 
-// REUSABLE API REQUEST
+// ================= REUSABLE API REQUEST =================
 async function request(path, options = {}) {
   const user = getStoredUser();
 
@@ -21,8 +25,7 @@ async function request(path, options = {}) {
     ...(options.headers || {}),
   };
 
-  // Attach the real JWT token when available
-  if (user && user.token) {
+  if (user?.token) {
     headers.Authorization = `Bearer ${user.token}`;
   }
 
@@ -40,7 +43,7 @@ async function request(path, options = {}) {
   return data.data !== undefined ? data.data : data;
 }
 
-// HEALTH CHECK
+// ================= HEALTH CHECK =================
 export function fetchHealth() {
   return fetch(`${API_URL}/api/health`).then(async (response) => {
     const data = await response.json();
@@ -53,7 +56,7 @@ export function fetchHealth() {
   });
 }
 
-// STORES
+// ================= STORES =================
 export function fetchStores() {
   return request('/api/stores');
 }
@@ -62,12 +65,12 @@ export function fetchStoreById(id) {
   return request(`/api/stores/${id}`);
 }
 
-// CATEGORIES
+// ================= CATEGORIES =================
 export function fetchCategories() {
   return request('/api/categories');
 }
 
-// PRODUCTS
+// ================= PRODUCTS =================
 export async function fetchProducts(search = '', categoryId = '') {
   const params = new URLSearchParams();
 
@@ -75,8 +78,13 @@ export async function fetchProducts(search = '', categoryId = '') {
   if (categoryId) params.set('category_id', categoryId);
 
   const query = params.toString();
-  const products = await request(`/api/products${query ? `?${query}` : ''}`);
+
+  const products = await request(
+    `/api/products${query ? `?${query}` : ''}`
+  );
+
   checkFavoritePriceChanges(products);
+
   return products;
 }
 
@@ -84,7 +92,12 @@ export function fetchProductPrices(id) {
   return request(`/api/products/${id}/prices`);
 }
 
-export function fetchProductRecommendations({ productName, budget, category }) {
+// ================= AI RECOMMENDATIONS =================
+export function fetchProductRecommendations({
+  productName,
+  budget,
+  category,
+}) {
   return request('/api/recommend', {
     method: 'POST',
     body: JSON.stringify({
@@ -95,16 +108,24 @@ export function fetchProductRecommendations({ productName, budget, category }) {
   });
 }
 
+export const fetchRecommendations = fetchProductRecommendations;
+
+// ================= PRICE COMPARISON =================
 export function fetchPriceComparison(productName, productId) {
-  const params = new URLSearchParams({ product: productName });
-  if (productId) params.set('product_id', productId);
+  const params = new URLSearchParams({
+    product: productName,
+  });
+
+  if (productId) {
+    params.set('product_id', productId);
+  }
+
   return request(`/api/compare?${params.toString()}`);
 }
 
-export const fetchRecommendations = fetchProductRecommendations;
 export const fetchProductComparison = fetchPriceComparison;
 
-// AUTHENTICATION
+// ================= AUTHENTICATION =================
 export function loginUser(email, password) {
   return request('/api/auth/login', {
     method: 'POST',
@@ -115,14 +136,6 @@ export function loginUser(email, password) {
   });
 }
 
-export function changePassword(currentPassword, newPassword) {
-  return request('/api/auth/password', {
-    method: 'PATCH',
-    body: JSON.stringify({ currentPassword, newPassword }),
-  });
-}
-
-// REGISTRATION: CUSTOMER, SELLER, ADMIN
 export function registerUser({
   fullName,
   email,
@@ -144,7 +157,17 @@ export function registerUser({
   });
 }
 
-// SELLER DASHBOARD
+export function changePassword(currentPassword, newPassword) {
+  return request('/api/auth/password', {
+    method: 'PATCH',
+    body: JSON.stringify({
+      currentPassword,
+      newPassword,
+    }),
+  });
+}
+
+// ================= SELLER DASHBOARD =================
 export function fetchMyStore() {
   return request('/api/seller/me');
 }
@@ -174,7 +197,7 @@ export function updateListing(
   });
 }
 
-// ADMIN DASHBOARD
+// ================= ADMIN DASHBOARD =================
 export function fetchAdminOverview() {
   return request('/api/admin/overview');
 }
@@ -191,14 +214,21 @@ export function fetchAdminSellerApplications() {
   return request('/api/admin/seller-applications');
 }
 
-export function reviewSellerApplication(applicationId, status, decisionNote = '') {
+export function reviewSellerApplication(
+  applicationId,
+  status,
+  decisionNote = ''
+) {
   return request(`/api/admin/seller-applications/${applicationId}`, {
     method: 'PATCH',
-    body: JSON.stringify({ status, decisionNote }),
+    body: JSON.stringify({
+      status,
+      decisionNote,
+    }),
   });
 }
 
-// ANALYTICS
+// ================= ANALYTICS =================
 export function fetchAnalyticsSummary() {
   return request('/api/analytics/summary');
 }

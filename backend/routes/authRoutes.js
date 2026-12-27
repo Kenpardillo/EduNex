@@ -8,7 +8,6 @@ const { OAuth2Client } = require('google-auth-library');
 const { authenticate } = require('../middleware/authMiddleware');
 const {
   getPrimaryRole,
-  getRolesForEmail,
   getRolesForExistingUser,
 } = require('../config/roleAssignments');
 
@@ -17,10 +16,13 @@ const googleClient = new OAuth2Client(
   process.env.GOOGLE_CLIENT_SECRET
 );
 
+// ================= TOKEN =================
 function createToken(user) {
   return jwt.sign(
     {
       userId: user.user_id,
+      id: user.user_id,
+      email: user.email,
       role: user.role,
     },
     process.env.JWT_SECRET,
@@ -28,6 +30,7 @@ function createToken(user) {
   );
 }
 
+// ================= FORMAT USER =================
 function formatUser(user) {
   return {
     id: user.user_id,
@@ -75,7 +78,6 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    // Admin accounts require a private invitation code.
     if (selectedRole === 'admin') {
       if (!process.env.ADMIN_INVITE_CODE) {
         return res.status(503).json({
@@ -93,6 +95,7 @@ router.post('/register', async (req, res) => {
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
+    const normalizedName = String(fullName).trim();
 
     const [existing] = await pool.query(
       'SELECT user_id FROM users WHERE email = ? LIMIT 1',
@@ -106,23 +109,29 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const passwordHash = await bcrypt.hash(password, 10);
 
     const [result] = await pool.query(
-      'INSERT INTO users (full_name, email, password, role) VALUES (?, ?, ?, ?)',
-      [name, email, hashedPassword, 'customer']
+      `INSERT INTO users
+       (full_name, email, password_hash, role)
+       VALUES (?, ?, ?, ?)`,
+      [normalizedName, normalizedEmail, passwordHash, selectedRole]
     );
 
-    const token = jwt.sign(
-      { id: result.insertId, email, role: 'customer' },
-      process.env.JWT_SECRET,
-      { expiresIn: '7d' }
-    );
+    const user = {
+      user_id: result.insertId,
+      full_name: normalizedName,
+      email: normalizedEmail,
+      role: selectedRole,
+    };
+
+    const token = createToken(user);
 
     return res.status(201).json({
       success: true,
+      message: 'Registration successful.',
       token,
-      user: { id: result.insertId, name, email, role: 'customer' },
+      user: formatUser(user),
     });
   } catch (error) {
     console.error('Register error:', error);
@@ -161,36 +170,40 @@ router.post('/login', async (req, res) => {
     }
 
     const user = rows[0];
-    const roles = getRolesForExistingUser(user.email, user.role || 'customer');
-    const role = getPrimaryRole(roles);
 
-    if (!user.password) {
+    if (!user.password_hash) {
       return res.status(401).json({
         success: false,
-        message: 'This account uses Google Login. Please click "Continue with Gmail".',
+        message: 'This account uses Google Login. Please continue with Google.',
       });
     }
 
-    const isMatch = await bcrypt.compare(password, user.password);
+    const isMatch = await bcrypt.compare(
+      password,
+      user.password_hash
+    );
+
     if (!isMatch) {
-      return res.status(401).json({ success: false, message: 'Invalid email or password.' });
+      return res.status(401).json({
+        success: false,
+        message: 'Incorrect email or password.',
+      });
     }
 
-    const token = jwt.sign(
-      { id: user.user_id, email: user.email, role: user.role || 'customer' },
-      process.env.JWT_SECRET,
-      { expiresIn: '7d' }
+    const roles = getRolesForExistingUser(
+      user.email,
+      user.role || 'customer'
     );
+
+    user.role = getPrimaryRole(roles) || user.role || 'customer';
+
+    const token = createToken(user);
 
     return res.json({
       success: true,
+      message: 'Login successful.',
       token,
-      user: {
-        id: user.user_id,
-        name: user.full_name,
-        email: user.email,
-        role: user.role || 'customer',
-      },
+      user: formatUser(user),
     });
   } catch (error) {
     console.error('Login error:', error);
@@ -202,29 +215,37 @@ router.post('/login', async (req, res) => {
   }
 });
 
+// ================= CHANGE PASSWORD =================
 router.patch('/password', authenticate, async (req, res) => {
-  const { currentPassword, newPassword } = req.body || {};
-  if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || !currentPassword || !newPassword) {
-    return res.status(400).json({
-      success: false,
-      message: 'Current and new passwords are required.',
-    });
-  }
-  if (typeof newPassword !== 'string' || newPassword.length < 6) {
-    return res.status(400).json({
-      success: false,
-      message: 'Your new password must be at least 6 characters.',
-    });
-  }
-
   try {
+    const { currentPassword, newPassword } = req.body || {};
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'Current and new passwords are required.',
+      });
+    }
+
+    if (String(newPassword).length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Your new password must be at least 6 characters.',
+      });
+    }
+
     const [rows] = await pool.query(
       'SELECT password_hash FROM users WHERE user_id = ? LIMIT 1',
       [req.user.userId]
     );
+
     if (rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'Account not found.' });
+      return res.status(404).json({
+        success: false,
+        message: 'Account not found.',
+      });
     }
+
     if (!rows[0].password_hash) {
       return res.status(400).json({
         success: false,
@@ -232,7 +253,11 @@ router.patch('/password', authenticate, async (req, res) => {
       });
     }
 
-    const matches = await bcrypt.compare(currentPassword, rows[0].password_hash);
+    const matches = await bcrypt.compare(
+      currentPassword,
+      rows[0].password_hash
+    );
+
     if (!matches) {
       return res.status(401).json({
         success: false,
@@ -241,14 +266,19 @@ router.patch('/password', authenticate, async (req, res) => {
     }
 
     const passwordHash = await bcrypt.hash(newPassword, 10);
+
     await pool.query(
       'UPDATE users SET password_hash = ? WHERE user_id = ?',
       [passwordHash, req.user.userId]
     );
 
-    return res.json({ success: true, message: 'Password updated successfully.' });
-  } catch (err) {
-    console.error('Password update failed:', err.message);
+    return res.json({
+      success: true,
+      message: 'Password updated successfully.',
+    });
+  } catch (error) {
+    console.error('Password update error:', error);
+
     return res.status(500).json({
       success: false,
       message: 'Failed to update password.',
@@ -258,79 +288,102 @@ router.patch('/password', authenticate, async (req, res) => {
 
 // ================= GOOGLE LOGIN =================
 router.post('/google', async (req, res) => {
-  const { code } = req.body;
-
-  if (!code) {
-    return res.status(400).json({
-      success: false,
-      message: 'Missing Google code.',
-    });
-  }
-
-  let googleProfile;
   try {
+    const { code } = req.body;
+
+    if (!code) {
+      return res.status(400).json({
+        success: false,
+        message: 'Missing Google authorization code.',
+      });
+    }
+
     const { tokens } = await googleClient.getToken({
       code,
       redirect_uri: 'postmessage',
     });
+
+    if (!tokens.id_token) {
+      return res.status(401).json({
+        success: false,
+        message: 'Google did not return a valid ID token.',
+      });
+    }
 
     const ticket = await googleClient.verifyIdToken({
       idToken: tokens.id_token,
       audience: process.env.GOOGLE_CLIENT_ID,
     });
 
-    const { email, name, picture } = ticket.getPayload();
+    const profile = ticket.getPayload();
 
-    if (!email) {
-      return res.status(400).json({ success: false, message: 'Google account has no email.' });
+    if (!profile || !profile.email || !profile.email_verified) {
+      return res.status(401).json({
+        success: false,
+        message: 'Your Google email could not be verified.',
+      });
     }
 
-  try {
+    const normalizedEmail = profile.email.trim().toLowerCase();
+
     const [rows] = await pool.query(
       'SELECT * FROM users WHERE email = ? LIMIT 1',
       [normalizedEmail]
     );
 
     let user = rows[0];
-    let roles;
-    let role;
 
     if (!user) {
-      const randomPassword = await bcrypt.hash(Math.random().toString(36).slice(-12), 10);
+      const randomPassword = await bcrypt.hash(
+        require('crypto').randomBytes(32).toString('hex'),
+        10
+      );
 
       const [result] = await pool.query(
-        'INSERT INTO users (full_name, email, password, role) VALUES (?, ?, ?, ?)',
-        [name || 'Google User', email, randomPassword, 'customer']
+        `INSERT INTO users
+         (full_name, email, password_hash, role)
+         VALUES (?, ?, ?, ?)`,
+        [
+          profile.name || 'Google User',
+          normalizedEmail,
+          randomPassword,
+          'customer',
+        ]
       );
 
       user = {
         user_id: result.insertId,
-        full_name: name || 'Google User',
-        email,
+        full_name: profile.name || 'Google User',
+        email: normalizedEmail,
         role: 'customer',
       };
+    } else {
+      const roles = getRolesForExistingUser(
+        user.email,
+        user.role || 'customer'
+      );
+
+      user.role = getPrimaryRole(roles) || user.role || 'customer';
     }
 
-    const token = jwt.sign(
-      { id: user.user_id, email: user.email, role: user.role || 'customer' },
-      process.env.JWT_SECRET,
-      { expiresIn: '7d' }
-    );
+    const token = createToken(user);
 
     return res.json({
       success: true,
+      message: 'Google login successful.',
       token,
       user: {
-        id: user.user_id,
-        name: user.full_name || name,
-        email: user.email,
-        role: user.role || 'customer',
-        avatar: picture || null,
+        ...formatUser(user),
+        avatar: profile.picture || null,
       },
     });
-  } catch (err) {
-    console.error('Google auth error:', err);
-    return res.status(401).json({ success: false, message: 'Google authentication failed.' });
+  } catch (error) {
+    console.error('Google authentication error:', error);
+
+    return res.status(401).json({
+      success: false,
+      message: 'Google authentication failed.',
+    });
   }
 });
 
