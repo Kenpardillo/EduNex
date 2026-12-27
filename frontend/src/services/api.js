@@ -12,7 +12,7 @@ function getStoredUser() {
   }
 }
 
-// Reusable API request function
+// REUSABLE API REQUEST
 async function request(path, options = {}) {
   const user = getStoredUser();
 
@@ -22,9 +22,8 @@ async function request(path, options = {}) {
   };
 
   // Attach the real JWT token when available
-  const token = localStorage.getItem('token') || sessionStorage.getItem('token') || user?.token;
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
+  if (user && user.token) {
+    headers.Authorization = `Bearer ${user.token}`;
   }
 
   const response = await fetch(`${API_URL}${path}`, {
@@ -106,7 +105,6 @@ export const fetchRecommendations = fetchProductRecommendations;
 export const fetchProductComparison = fetchPriceComparison;
 
 // AUTHENTICATION
-// Uses the actual backend login endpoint and JWT token
 export function loginUser(email, password) {
   return request('/api/auth/login', {
     method: 'POST',
@@ -124,8 +122,15 @@ export function changePassword(currentPassword, newPassword) {
   });
 }
 
-// REGISTER
-export function registerUser({ fullName, email, password, phone }) {
+// REGISTRATION: CUSTOMER, SELLER, ADMIN
+export function registerUser({
+  fullName,
+  email,
+  password,
+  phone,
+  role,
+  adminCode,
+}) {
   return request('/api/auth/register', {
     method: 'POST',
     body: JSON.stringify({
@@ -133,6 +138,8 @@ export function registerUser({ fullName, email, password, phone }) {
       email: email.trim().toLowerCase(),
       password,
       phone,
+      role,
+      adminCode,
     }),
   });
 }
